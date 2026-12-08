@@ -141,6 +141,11 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0 12px}
 #denIn{min-height:42px;border-color:rgba(224,71,58,.45);background:rgba(0,0,0,.3)}
 .wolfbtn{background:var(--red);border-color:var(--red);color:#fff}
 #chatIn:disabled{opacity:.6}
+#den.seance{border-color:rgba(143,168,255,.7);background:linear-gradient(180deg,rgba(18,26,58,.95),rgba(8,10,24,.95));box-shadow:0 0 0 1px rgba(143,168,255,.25),0 0 40px rgba(143,168,255,.2)}
+#den.seance .denic{background:rgba(143,168,255,.18);border-color:var(--blue);color:#c9d6ff}
+#den.seance .denh h3{color:#dfe6ff}#den.seance .denh p,#den.seance .denpack{color:#b8c6f5}
+#den.seance #denList li{background:rgba(143,168,255,.12)}#den.seance #denList li.mine{background:rgba(143,168,255,.28)}#den.seance #denList b{color:#c9d6ff}
+#den.seance #denForm{border-top-color:rgba(143,168,255,.35)}#den.seance #denIn{border-color:rgba(143,168,255,.45)}#den.seance .wolfbtn{background:#5a72c9;border-color:#5a72c9}
 #den.love{border-color:rgba(255,92,138,.7);background:linear-gradient(180deg,rgba(70,14,38,.94),rgba(24,8,18,.94));box-shadow:0 0 0 1px rgba(255,92,138,.25),0 0 40px rgba(255,92,138,.2)}
 #den.love .denic{background:rgba(255,92,138,.2);border-color:#ff5c8a;color:#ff9fbb}
 #den.love .denh h3{color:#ffd0de}#den.love .denh p,#den.love .denpack{color:#f2b5c8}
