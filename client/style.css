@@ -14,6 +14,7 @@ body.ghost #c{filter:grayscale(.85) brightness(.9)}
 .btn:hover{border-color:rgba(255,181,71,.6)}
 .btn:focus-visible,.tab:focus-visible,.tgt:focus-visible,input:focus-visible,#myCard:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+.tgt:disabled{opacity:.45;cursor:not-allowed}
 .btn.main{background:var(--red);border-color:var(--red);color:#fff;font-size:16px;padding:0 24px}
 .btn.main:hover:not(:disabled){background:#ef5a4c}
 .btn.wide{width:100%}

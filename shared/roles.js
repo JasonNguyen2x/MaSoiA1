@@ -81,7 +81,7 @@ phases: [
   {id:'qua', d:0, act:'qua', vi:['Quạ Đen kêu','Đánh dấu một người mang sẵn 2 phiếu sáng mai.'], en:['The Raven calls','Marks a player to start tomorrow’s vote on 2.']},
   {id:'dawn', d:1, vi:['Bình minh','Cả làng thức dậy. Ai chết đêm qua sẽ được công bố.'], en:['Dawn','The village wakes to learn who died in the night.']},
   {id:'talk', d:1, vi:['Bàn bạc dưới gốc đa','Đồng hồ đếm ngược: buộc tội, bào chữa, lật bài.'], en:['Debate under the banyan','Countdown on: accuse, defend, reveal.']},
-  {id:'vote', d:1, vi:['Bỏ phiếu treo cổ','Người nhiều phiếu nhất bị treo. Độc Tài có thể đảo chính.'], en:['The hanging vote','Most votes is hanged. The Dictator may stage a coup.']}
+  {id:'vote', d:1, vi:['Bỏ phiếu treo cổ','Hai vòng: buộc tội cần quá bán phiếu (có phiếu trắng), người bị buộc tội nói lời trăng trối, rồi cả làng bỏ phiếu lại và chỉ treo khi quá bán đồng ý. Độc Tài có thể đảo chính.'], en:['The hanging vote','Two rounds: an accusation needs a majority (blank votes allowed), the accused gives last words, then the village votes again and hangs only on a majority. The Dictator may stage a coup.']}
 ],
 wins: [
   {t:'v', vi:'Phe Làng thắng khi không còn Sói và kẻ độc lập nào.', en:'Village wins when no wolves or loners remain.'},

@@ -204,7 +204,9 @@ class Room {
     const pr = p.prompt; if (!pr || pr.done) return;
     const ids = Array.isArray(m.targets) ? [...new Set(m.targets)].filter(id => pr.options.includes(id)) : [];
     const s = pr.step;
-    if (pr.kind === 'vote') { if (!ids.length) return; p.vote = ids[0]; this.updateTally(); if (this.alive().every(q => q.vote)) this.timeout(); else this.push(); return; }
+    if ((pr.kind === 'vote' || pr.kind === 'confirm') && m.unvote) { p.vote = null; this.updateTally(); return this.push(); }
+    if (pr.kind === 'vote') { if (m.blank) p.vote = 'blank'; else if (ids.length) p.vote = ids[0]; else return; this.updateTally(); if (this.alive().every(q => q.vote)) this.timeout(); else this.push(); return; }
+    if (pr.kind === 'confirm') { if (m.choice !== 'yes' && m.choice !== 'no') return; p.vote = m.choice; this.updateTally(); if (this.alive().every(q => q.vote || q.id === this.accused)) this.timeout(); else this.push(); return; }
     if (pr.kind === 'coup') { if (ids[0]) this.coup(p, ids[0]); return; }
     if (pr.kind === 'lastwords') { pr.done = true; return this.timeout(); }
     if (pr.kind === 'seance') { pr.done = true; if (this.players.every(q => !q.prompt || q.prompt.done)) this.stepDone(); else this.push(); return; }
@@ -326,45 +328,64 @@ class Room {
     this.sub = 'verdict'; this.push();
     this.wait(5, () => this.runQueue(() => { if (!this.checkWin()) this.startNight(); }));
   }
+  // one ballot's weight: the Mayor's counts double, so does the Influencer's the day after a completed mission
+  weight(q) { const dv = this.doubleVote && this.doubleVote.n === this.n ? this.doubleVote.id : null; return 1 + (q.id === this.mayor ? 1 : 0) + (q.id === dv ? 1 : 0); }
+  // Hanging, in two rounds.
+  // Round 1 (accuse): vote for a player or cast a blank vote. Only a player with MORE than half of all ballots
+  //   (the Raven's +2 included) is accused; otherwise nobody hangs today.
+  // Last words: the accused speaks alone.
+  // Round 2 (vote again): everyone else votes hang or spare. The accused hangs only if "hang" is more than half of all
+  //   their ballots; a missing vote counts as spare.
   voteStep(kind, then) {
-    this.clearPrompts(); this.sub = kind === 'mayor' ? 'mayor' : 'vote';
-    const alive = this.alive(); alive.forEach(q => { q.vote = null; q.prompt = {kind: 'vote', step: this.sub, options: alive.map(x => x.id).filter(id => kind === 'mayor' || id !== q.id), done: false}; });
+    this.clearPrompts(); this.sub = 'vote';
+    const alive = this.alive(); alive.forEach(q => { q.vote = null; q.prompt = {kind: 'vote', step: 'vote', options: alive.map(x => x.id).filter(id => id !== q.id), done: false}; });
     this.updateTally();
     this.wait(this.setup.voteSec, () => {
-      const t = this.tally, max = Math.max(0, ...Object.values(t.count)), top = Object.keys(t.count).filter(k => t.count[k] === max);
+      this.updateTally(); const t = this.tally, top = Object.keys(t.count).find(id => t.count[id] > t.total / 2) || null;
       this.clearPrompts();
-      if (kind === 'mayor') { const m = top.length ? pick(top) : pick(alive).id; this.mayor = m; this.ev(['mayor', m]); return then(); }
-      let out = null;
-      if (top.length === 1) out = top[0];
-      // Cloak of the Prince: the village cannot hang its holder (they are spared at the gallows)
-      else if (top.length > 1) { const mv = this.find(this.mayor); if (mv && mv.alive && top.includes(mv.vote)) out = mv.vote; }
-      const verdict = () => {
-        this.accused = null; this.clearPrompts();
-        if (out && this.find(out).cloak) { this.ev(['spared', out]); out = null; this.mission = null; this.sub = 'verdict'; this.push(); return this.wait(5, () => this.runQueue(() => { if (!this.checkWin()) then(); })); }
-        if (out) {
-          this.ev(['hang', out]); this.kill(this.find(out), 'vote');
-          const inf = this.mission && this.find(this.mission.by);
-          if (inf && inf.alive && this.mission.id === out) { inf.info.push({k: 'missionOk'}); this.doubleVote = {id: inf.id, n: this.n + 1}; }
-        } else this.ev(['nohang']);
-        this.mission = null;
-        this.sub = 'verdict'; this.push();
-        this.wait(5, () => this.runQueue(() => { if (!this.checkWin()) then(); }));
-      };
-      if (!out) return verdict();
-      // last words: before the hanging, only the condemned speaks; every other mic is locked, chat stays open
-      this.accused = out; this.sub = 'lastwords'; this.ev(['accused', out]);
-      this.find(out).prompt = {kind: 'lastwords', step: 'lastwords', options: [], done: false};
-      this.wait(this.setup.lastSec, verdict);
+      if (!top) return this.verdict(null, then);
+      // last words: before the second vote, only the accused speaks; every other mic is locked, chat stays open
+      this.accused = top; this.sub = 'lastwords'; this.ev(['accused', top, t.count[top], t.total]);
+      this.find(top).prompt = {kind: 'lastwords', step: 'lastwords', options: [], done: false};
+      this.wait(this.setup.lastSec, () => this.confirmStep(then));
       this.botsAct();
     });
     this.botsAct();
   }
+  confirmStep(then) {
+    const acc = this.find(this.accused); this.clearPrompts();
+    if (!acc || !acc.alive) return this.verdict(null, then);
+    this.sub = 'confirm';
+    for (const q of this.alive()) { q.vote = null; if (q !== acc) q.prompt = {kind: 'confirm', step: 'confirm', options: [], done: false}; }
+    this.updateTally();
+    this.wait(this.setup.voteSec, () => { this.updateTally(); const t = this.tally; this.verdict(t.yes > t.total / 2 ? acc.id : null, then, acc.id); });
+    this.botsAct();
+  }
+  // spared: the accused the village chose not to hang in the second round
+  verdict(out, then, spared) {
+    this.accused = null; this.clearPrompts();
+    const end = () => { this.mission = null; this.sub = 'verdict'; this.push(); this.wait(5, () => this.runQueue(() => { if (!this.checkWin()) then(); })); };
+    // Cloak of the Prince: the village cannot hang its holder (they are spared at the gallows)
+    if (out && this.find(out).cloak) { this.ev(['spared', out]); return end(); }
+    if (out) {
+      this.ev(['hang', out]); this.kill(this.find(out), 'vote');
+      const inf = this.mission && this.find(this.mission.by);
+      if (inf && inf.alive && this.mission.id === out) { inf.info.push({k: 'missionOk'}); this.doubleVote = {id: inf.id, n: this.n + 1}; }
+    } else if (spared) this.ev(['spare', spared, this.tally.yes, this.tally.total]);
+    else this.ev(['nohang']);
+    end();
+  }
   updateTally() {
-    const count = {}, votes = {};
-    const dv = this.doubleVote && this.doubleVote.n === this.n ? this.doubleVote.id : null;
-    for (const q of this.alive()) if (q.vote) { votes[q.id] = q.vote; count[q.vote] = (count[q.vote] || 0) + 1 + (this.sub === 'vote' && q.id === this.mayor ? 1 : 0) + (this.sub === 'vote' && q.id === dv ? 1 : 0); }
+    const votes = {}, alive = this.alive();
+    if (this.sub === 'confirm') {   // round 2: hang or spare, the accused does not vote
+      let yes = 0, no = 0, total = 0;
+      for (const q of alive) if (q.id !== this.accused) { const w = this.weight(q); total += w; if (q.vote) { votes[q.id] = q.vote; if (q.vote === 'yes') yes += w; else no += w; } }
+      this.tally = {count: {}, votes, yes, no, total, need: Math.floor(total / 2) + 1, confirm: true}; return;
+    }
+    const count = {}; let total = 0;
+    for (const q of alive) { const w = this.weight(q); total += w; if (q.vote) { votes[q.id] = q.vote; if (q.vote !== 'blank') count[q.vote] = (count[q.vote] || 0) + w; } }
     if (this.sub === 'vote') for (const r of this.ravens || []) if (this.find(r) && this.find(r).alive) count[r] = (count[r] || 0) + 2;
-    this.tally = {count, votes};
+    this.tally = {count, votes, total, need: Math.floor(total / 2) + 1};
   }
   kill(q, reason) {
     if (!q || !q.alive) return;
@@ -573,6 +594,8 @@ class Room {
       const t = setTimeout(() => {
         this.botTimers.delete(t); const pr = b.prompt; if (!pr || pr.done) return;
         if (pr.kind === 'lovers' || pr.kind === 'lastwords' || pr.kind === 'seance') return this.act(b, {ok: true});
+        if (pr.kind === 'vote' && Math.random() < .15) return this.act(b, {blank: true});
+        if (pr.kind === 'confirm') return this.act(b, {choice: Math.random() < .6 ? 'yes' : 'no'});
         if (pr.kind === 'coup') { if (Math.random() < .15) this.act(b, {targets: [pick(pr.options)]}); return; }
         if (pr.kind === 'peek') return this.act(b, {peek: Math.random() < .5});
         if (pr.kind === 'lua') return this.act(b, pr.canIgnite && (pr.doused.length >= 2 || Math.random() < .3) ? {ignite: true} : pr.options.length ? {targets: [pick(pr.options)]} : {skip: true});
@@ -626,7 +649,7 @@ class Room {
     const night = this.phase === 'night', actor = !!(me.prompt && night);
     return {
       t: 'state', now: Date.now(), code: this.code, phase: this.phase, sub: this.sub, n: this.n || 0, deadline: this.deadline,
-      setup: this.setup, playable: PLAYABLE, log: this.publicLog(over), winner: this.winner || null, tally: this.sub === 'vote' || this.sub === 'mayor' || this.sub === 'verdict' || this.sub === 'lastwords' ? this.tally : null, accused: this.sub === 'lastwords' ? this.accused : null,
+      setup: this.setup, playable: PLAYABLE, log: this.publicLog(over), winner: this.winner || null, tally: this.sub === 'vote' || this.sub === 'confirm' || this.sub === 'verdict' || this.sub === 'lastwords' ? this.tally : null, accused: this.sub === 'lastwords' || this.sub === 'confirm' ? this.accused : null,
       mayor: this.mayor || null, couple: over && this.lovers && this.lovers.length === 2 ? this.lovers : null,   // revealed to everyone when the game ends
       players: this.players.map(q => ({id: q.id, name: q.name, host: q.host, bot: q.bot, online: q.bot || !!q.ws, alive: q.alive, ready: !!q.ready,
         // roles stay secret until the game ends, even after death: you see your own, and the pack sees the pack (the White Wolf passes as a plain wolf)

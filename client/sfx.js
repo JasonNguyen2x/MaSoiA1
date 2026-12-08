@@ -136,6 +136,8 @@ window.MSSfx = function () {
     unlock() { if (on) ready(); if (musicOn && want) { musicInit(); if (ctx && ctx.state === 'suspended') ctx.resume().then(startMusic); else startMusic(); } },
     music(name) { want = name || null; if (!want) { if (ctx) stopMusic(); return; } if (ctx && ctx.state === 'running') startMusic(); },
     get musicOn() { return musicOn; },
+    /* lower the music while players talk, so voices stay clear */
+    duck(on) { if (!musicOut || !musicOn) return; const v = on ? .1 : .34; if (musicOut.ducked !== v) { musicOut.ducked = v; musicOut.gain.setTargetAtTime(v, ctx.currentTime, on ? .08 : .6); } },
     clipInfo(k) { const b = clips[k]; return b ? {seconds: +b.duration.toFixed(2), channels: b.numberOfChannels, rate: b.sampleRate} : null; },
     // test hook: schedule `sec` seconds of a track at once (used to render it offline and measure levels)
     _render(name, sec) { if (!musicInit()) return; bus = ctx.createGain(); bus.gain.value = TRACKS[name].gain || 1; bus.connect(musicOut); track = name; step = 0; nextT = 0.05; const T = TRACKS[name], d = 60 / T.bpm / 2; while (nextT < sec) { T.play(step, nextT, d, bus); nextT += d; step++; } track = null; },

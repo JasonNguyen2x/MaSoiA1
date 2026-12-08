@@ -20,6 +20,24 @@ window.MSVoice = function (send, opt = {}) {
   const peers = new Map(), retries = new Map();
   let want = new Set(), me = null, track = null, micOn = false, hear = new Set(), audience = new Set(), ctx = null, myMeter = null;
   const levels = new Map();
+  // Voices are louder than an <audio> element allows (it stops at 100 %): each peer goes through a Web Audio gain
+  // (VOICE_GAIN) into one shared limiter, so loud talkers do not clip. Chrome only feeds a remote WebRTC stream into
+  // Web Audio while an element is also playing it, so the element keeps playing, muted. Until the AudioContext runs
+  // (browsers start it on the first click) the element plays the voice directly as before.
+  const VOICE_GAIN = 2.6;
+  let bus = null;
+  function voiceBus() {
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (!bus) {
+        bus = ctx.createDynamicsCompressor();
+        bus.threshold.value = -10; bus.knee.value = 6; bus.ratio.value = 12; bus.attack.value = .003; bus.release.value = .2;
+        bus.connect(ctx.destination);
+        ctx.addEventListener('statechange', () => { for (const id of peers.keys()) apply(id); });
+      }
+      return bus;
+    } catch (e) { return null; }
+  }
 
   function meter(stream, id) {
     try {
@@ -32,9 +50,14 @@ window.MSVoice = function (send, opt = {}) {
   function peer(id) {
     if (peers.has(id)) return peers.get(id);
     const pc = new RTCPeerConnection(ICE), audio = new Audio(); audio.autoplay = true;
-    const p = {pc, audio, sender: null, q: [], tick: null};
+    const p = {pc, audio, sender: null, q: [], tick: null, gain: null, src: null};
     pc.onicecandidate = e => { if (e.candidate) send({t: 'rtc', to: id, data: {c: e.candidate}}); };
-    pc.ontrack = e => { const st = e.streams[0] || new MediaStream([e.track]); audio.srcObject = st; audio.play().catch(() => {}); p.tick = meter(st, id); };
+    pc.ontrack = e => {
+      const st = e.streams[0] || new MediaStream([e.track]); audio.srcObject = st; audio.play().catch(() => {}); p.tick = meter(st, id);
+      const b = voiceBus();
+      if (b) try { p.src = ctx.createMediaStreamSource(st); p.gain = ctx.createGain(); p.gain.gain.value = 0; p.src.connect(p.gain); p.gain.connect(b); } catch (x) { p.gain = null; }
+      apply(id);
+    };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'connected') retries.delete(id);
       if (pc.connectionState === 'failed') { // e.g. 4G NAT changed: rebuild the link, the offering side re-offers
@@ -65,11 +88,13 @@ window.MSVoice = function (send, opt = {}) {
       }
     } catch (e) { console.warn('voice', e); }
   }
-  function drop(id) { const p = peers.get(id); if (!p) return; p.pc.close(); p.audio.srcObject = null; peers.delete(id); levels.delete(id); }
+  function drop(id) { const p = peers.get(id); if (!p) return; p.pc.close(); p.audio.srcObject = null; if (p.gain) { try { p.src.disconnect(); p.gain.disconnect(); } catch (e) {} } peers.delete(id); levels.delete(id); }
   function apply(id) {
     const p = peers.get(id); if (!p) return;
     if (p.sender) p.sender.replaceTrack(micOn && track && audience.has(id) ? track : null).catch(() => {});
-    p.audio.muted = !hear.has(id);
+    const on = hear.has(id), boosted = !!(p.gain && ctx && ctx.state === 'running');
+    p.audio.muted = boosted || !on;                       // boosted: the element only keeps the stream flowing
+    if (p.gain) p.gain.gain.setTargetAtTime(boosted && on ? VOICE_GAIN : 0, ctx.currentTime, .03);
   }
   return {
     /* call on every state: online humans other than me, plus the server's hearing rules */
@@ -90,13 +115,15 @@ window.MSVoice = function (send, opt = {}) {
       for (const id of peers.keys()) apply(id);
       if (ctx && ctx.state === 'suspended') ctx.resume();
     },
-    unlock() { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {} for (const p of peers.values()) p.audio.play().catch(() => {}); },
+    unlock() { try { voiceBus(); ctx.resume(); } catch (e) {} for (const p of peers.values()) p.audio.play().catch(() => {}); },
     get micOn() { return micOn; },
     /* ids currently talking (above a small level), 'me' included */
     speaking() {
       if (myMeter && micOn) myMeter(); for (const p of peers.values()) if (p.tick) p.tick();
       const out = new Set(); for (const [id, v] of levels) if (v > 6 && (id === 'me' ? micOn && audience.size : hear.has(id))) out.add(id); return out;
     },
+    /* debug: how each voice is played right now (boosted through Web Audio, or the plain element fallback) */
+    mix() { return [...peers.entries()].map(([id, p]) => ({id, ctx: ctx && ctx.state, elementMuted: p.audio.muted, gain: p.gain ? +p.gain.gain.value.toFixed(2) : null})); },
     stats() { return [...peers.entries()].map(([id, p]) => [id, p.pc.connectionState]); },
     get provider() { return provider + (forceRelay ? ' (relay only)' : ''); },
     /* how each link travels: 'host'/'srflx' = direct, 'relay' = through TURN */
