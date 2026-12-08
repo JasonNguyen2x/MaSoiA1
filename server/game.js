@@ -232,7 +232,7 @@ class Room {
       else {
         pr.done = true; pr.choice = ids;
         if (s === 'cup') { this.lovers = ids; for (const id of ids) { const q = this.find(id), o = this.find(ids.find(x => x !== id) || id); q.info.push({k: 'lover', id: o.id}); } this.tellThirdTeam(); }
-        if (s === 'tien') { const q = this.find(ids[0]); p.info.push({k: 'seer', id: q.id, role: this.night.shroud === q.id ? 'dan' : dispRole(q)});   // the Mist Wolf's shroud reads as a Villager
+        if (s === 'tien') { const q = this.find(ids[0]); p.info.push({k: isPack(q) && this.night.shroud !== q.id ? 'seerW' : 'seerV', id: q.id});   // only wolf or villager: every wolf (White Wolf, Claw too) reads as a wolf, everyone else and the Mist Wolf's shroud as a villager
           // Eye of the Beholder: its owners learn who the Seer read (not the result)
           for (const o of this.alive()) if (o !== p && this.artOn(o, 'eye')) o.info.push({k: 'eye', id: q.id}); }
         if (s === 'suong') this.night.shroud = ids[0];
@@ -304,7 +304,6 @@ class Room {
     const inf = this.alive().find(q => q.role === 'anh' && !this.powerless(q)), cand = inf ? this.alive().filter(q => q !== inf) : [];
     this.mission = inf && cand.length ? {by: inf.id, id: pick(cand).id} : null;   // the Influencer's secret goal for today
     if (this.mission) inf.info.push({k: 'mission', id: this.mission.id});
-    if (this.n === 1 && !this.mayor) return this.voteStep('mayor', () => this.debate());
     this.debate();
   }
   // sec/resume: an artifact death paused the debate (Hunter's shot, new Mayor); it goes on with the time that was left

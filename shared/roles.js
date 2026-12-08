@@ -13,7 +13,7 @@ teams: {
 },
 roles: [
   {id:'dan', t:'v', src:'agrou', ready:true, ic:'dan', vi:['Dân Làng','Không có năng lực đêm. Sức mạnh nằm ở lý lẽ và lá phiếu ban ngày.'], en:['Villager','No night power. Their weapon is argument and the daytime vote.']},
-  {id:'tien', t:'v', src:'agrou', ready:true, ic:'eye', vi:['Tiên Tri','Mỗi đêm xem vai trò thật của một người.'], en:['Seer','Each night, learns one player’s true role.']},
+  {id:'tien', t:'v', src:'agrou', ready:true, ic:'eye', vi:['Tiên Tri','Mỗi đêm soi một người và biết họ là Dân hay Sói (không biết vai cụ thể).'], en:['Seer','Each night reads one player and learns whether they are a villager or a wolf (not the exact role).']},
   {id:'phu', t:'v', src:'agrou', ready:true, ic:'potion', vi:['Phù Thủy','Một bình cứu và một bình độc, mỗi loại dùng một lần trong ván.'], en:['Witch','One healing and one poison potion, each usable once per game.']},
   {id:'tho', t:'v', src:'agrou', ready:true, ic:'gun', vi:['Thợ Săn','Khi gục ngã, lập tức nổ súng hạ một người khác.'], en:['Hunter','When killed, immediately shoots another player.']},
   {id:'cup', t:'v', src:'agrou', ready:true, ic:'arrow', vi:['Thần Tình Yêu','Đêm đầu ghép đôi hai người, có thể ghép cả chính mình. Một người chết, người kia chết theo. Ghép hai người khác phe thì cặp đôi thành phe thứ ba.'], en:['Cupid','Night one: binds two lovers, possibly including themself. If one dies, so does the other. Lovers from different sides become a third team.']},
@@ -29,14 +29,14 @@ roles: [
   {id:'soi', t:'w', src:'agrou', ready:true, ic:'wolf', vi:['Ma Sói','Mỗi đêm cùng bầy chọn một nạn nhân.'], en:['Werewolf','Each night the pack chooses a victim.']},
   {id:'soicon', t:'w', src:'design', ready:true, ic:'cub', vi:['Sói Con','Thuộc phe Sói, săn cùng bầy. Khi Sói Con chết dù bằng cách nào, đêm kế tiếp cả bầy được cắn 2 người (chỉ một lần trong ván).'], en:['Wolf Cub','A Werewolf who hunts with the pack. If the cub dies in any way, the next night the pack bites two victims (once per game).']},
   {id:'soiden', t:'w', src:'design', ready:true, ic:'curse', c:'#c2417a', vi:['Sói Nguyền','Thức dậy riêng ngay sau bầy Sói và thấy con mồi bầy vừa chọn. Một lần trong ván, nguyền con mồi thành Ma Sói thay vì để nó chết.'], en:['Cursed Wolf','Wakes alone right after the pack and sees its chosen victim. Once per game, curses that victim into a Werewolf instead of letting them die.']},
-  {id:'suong', t:'w', src:'design', ready:true, ic:'mist', vi:['Sói Sương Mù','Mỗi đêm phủ sương một người. Tiên Tri soi người đó chỉ thấy Dân Làng.'], en:['Mist Wolf','Shrouds a player each night. The Seer sees them as a Villager.']},
+  {id:'suong', t:'w', src:'design', ready:true, ic:'mist', vi:['Sói Sương Mù','Mỗi đêm phủ sương một người. Tiên Tri soi người đó chỉ thấy là Dân.'], en:['Mist Wolf','Shrouds a player each night. The Seer reads them as a villager.']},
   {id:'gayme', t:'w', src:'agrou', ready:true, ic:'syringe', vi:['Sói Gây Mê','Mỗi đêm gây mê một người. Người đó mất năng lực đêm kế tiếp.'], en:['Anaesthetist Wolf','Sedates a player each night. They lose their next night power.']},
   {id:'trang', t:'s', src:'agrou', ready:true, ic:'moon', vi:['Sói Trắng','Săn cùng bầy, nhưng cứ hai đêm được hạ một Sói. Thắng khi còn một mình.'], en:['White Wolf','Hunts with the pack but kills a wolf every second night. Wins alone.']},
   {id:'than', t:'s', src:'agrou', ready:true, ic:'wing', vi:['Thiên Thần','Thắng ngay nếu là người chết đầu tiên của ván.'], en:['Angel','Wins at once if they are the first to die.']},
   {id:'sat', t:'s', src:'agrou', ready:true, ic:'knife', vi:['Sát Thủ','Mỗi đêm giết một người. Thắng khi là người sống sót cuối cùng.'], en:['Assassin','Kills one player each night. Wins as the last survivor.']},
   {id:'lua', t:'s', src:'agrou', ready:true, ic:'fire', vi:['Kẻ Phóng Hỏa','Mỗi đêm tưới dầu một người, hoặc châm lửa thiêu tất cả những ai đã bị tưới.'], en:['Pyromaniac','Each night douses a player in oil, or ignites everyone doused.']},
   {id:'ninja', t:'s', src:'agrou', ready:true, ic:'star4', vi:['Ninja','Mỗi đêm cấy độc một người. Độc phát tác sau hai đêm. Thắng khi còn một mình.'], en:['Ninja','Poisons a player each night; it takes effect two nights later. Wins alone.']},
-  {id:'truong', t:'x', src:'agrou', ready:true, ic:'crown', vi:['Trưởng Làng','Được bầu ngày đầu. Phiếu tính đôi, quyết định khi hòa, chết thì chỉ định người kế nhiệm.'], en:['Mayor','Elected on day one. Vote counts double, breaks ties, names a successor on death.']},
+  {id:'truong', t:'x', src:'agrou', ready:true, ic:'crown', vi:['Trưởng Làng','Không bầu nữa: chỉ Độc Tài đảo chính trúng Sói mới lên làm. Phiếu tính đôi, quyết định khi hòa, chết thì chỉ định người kế nhiệm.'], en:['Mayor','No election: only a Dictator whose coup hits a wolf becomes Mayor. Vote counts double, breaks ties, names a successor on death.']},
   {id:'chet', t:'x', src:'agrou', ready:true, ic:'grave', vi:['Người Đã Khuất','Xem tiếp ván đấu bằng camera hồn ma, nói chuyện với các hồn ma khác. Thầy Đồng có thể gọi bạn lên nói chuyện ban đêm.'], en:['The Dead','Watch on through the ghost camera and talk with other ghosts. The Medium may call you up to talk at night.']}
 ],
 /* Artifact mode: at the start every player is dealt one secret card. Cards are played only during the day's debate,
@@ -72,7 +72,7 @@ modes: {
    extra night roles slotted in; every night action resolves together at dawn */
 phases: [
   {id:'cup', d:0, only:'n1', act:'cup', vi:['Thần Tình Yêu giương cung','Chọn hai người sẽ sống chết có nhau.'], en:['Cupid draws the bow','Pick two players who live and die together.']},
-  {id:'tien', d:0, act:'tien', vi:['Tiên Tri mở mắt','Chọn một người để xem vai trò thật.'], en:['The Seer wakes','Pick a player to see their true role.']},
+  {id:'tien', d:0, act:'tien', vi:['Tiên Tri mở mắt','Chọn một người để xem họ là Dân hay Sói.'], en:['The Seer wakes','Pick a player to see whether they are a villager or a wolf.']},
   {id:'soi', d:0, act:'soi', vi:['Bầy Sói săn mồi','Các Sói thống nhất một nạn nhân. Bé Gái có thể nhìn trộm.'], en:['The pack hunts','The wolves agree on a victim. The Little Girl may peek.']},
   {id:'trang', d:0, only:'even', act:'trang', vi:['Sói Trắng phản bầy','Đêm chẵn: Sói Trắng có thể hạ một Sói.'], en:['The White Wolf turns','Even nights: the White Wolf may kill a wolf.']},
   {id:'bao', d:0, act:'bao', vi:['Bảo Vệ canh gác','Chọn một người để che chắn. Kết quả tính lúc bình minh.'], en:['The Guard keeps watch','Pick a player to shield. Resolved at dawn.']},
@@ -80,7 +80,6 @@ phases: [
   {id:'solo', d:0, act:'lua', vi:['Phe độc lập ra tay','Sát Thủ, Kẻ Phóng Hỏa và Ninja lần lượt hành động.'], en:['The loners strike','Assassin, Pyromaniac and Ninja act in turn.']},
   {id:'qua', d:0, act:'qua', vi:['Quạ Đen kêu','Đánh dấu một người mang sẵn 2 phiếu sáng mai.'], en:['The Raven calls','Marks a player to start tomorrow’s vote on 2.']},
   {id:'dawn', d:1, vi:['Bình minh','Cả làng thức dậy. Ai chết đêm qua sẽ được công bố.'], en:['Dawn','The village wakes to learn who died in the night.']},
-  {id:'mayor', d:1, only:'n1', vi:['Bầu Trưởng Làng','Cả làng bầu người giữ lá phiếu đôi.'], en:['Electing the Mayor','The village elects who holds the double vote.']},
   {id:'talk', d:1, vi:['Bàn bạc dưới gốc đa','Đồng hồ đếm ngược: buộc tội, bào chữa, lật bài.'], en:['Debate under the banyan','Countdown on: accuse, defend, reveal.']},
   {id:'vote', d:1, vi:['Bỏ phiếu treo cổ','Người nhiều phiếu nhất bị treo. Độc Tài có thể đảo chính.'], en:['The hanging vote','Most votes is hanged. The Dictator may stage a coup.']}
 ],
