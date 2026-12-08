@@ -50,17 +50,22 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
 .code{font:800 44px/1 Lexend,sans-serif;letter-spacing:.12em;color:var(--gold)}
 .lgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:22px}
 .lgrid h3{font-size:18px;margin-bottom:10px}
-.rowh{display:flex;justify-content:space-between;align-items:baseline}
+.rowh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
 .count{font-weight:700;font-variant-numeric:tabular-nums}
 .count.bad{color:#ff9b8f}.count.good{color:var(--jade)}
 .lfoot{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
 .lfoot .err{margin:0 auto 0 0}
-#comp{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-bottom:12px}
+#comp{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-bottom:12px;align-items:start}
 .crow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
 .crow.on{border-color:var(--t);background:color-mix(in srgb,var(--t) 12%,transparent)}
 .crow .mini{width:34px;height:34px}
 .crow b{font-size:14px;font-weight:600;display:block;line-height:1.2}
 .crow small{color:var(--t);font-size:12px}
+.crow .info{width:22px;height:22px;margin-left:6px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);font:700 12px/1 Lexend,sans-serif;cursor:pointer;vertical-align:1px}
+.crow .info:hover,.crow .info[aria-expanded=true]{border-color:var(--t);background:color-mix(in srgb,var(--t) 30%,transparent)}
+.crow .info:focus-visible,.linkbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.crow .cdesc{grid-column:1/-1;margin:2px 2px 4px;font-size:13px;line-height:1.45;color:#ddd6ca}
+.linkbtn{margin-left:auto;margin-right:12px;background:none;border:0;color:var(--gold);font-weight:600;font-size:13px;cursor:pointer;min-height:32px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .step{display:flex;align-items:center;gap:4px}
 .step button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:700}
 .step span{min-width:1.4em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}

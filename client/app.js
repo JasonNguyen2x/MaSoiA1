@@ -14,7 +14,7 @@ const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] == null ? '' : o[k]
 
 const L = {
  vi: {hT: 'Vào làng', nameL: 'Tên của bạn', namePh: 'Ví dụ: Long', create: 'Tạo phòng mới', orT: 'hoặc vào phòng của bạn bè', join: 'Vào phòng', codeL: 'Mã phòng', copy: 'Sao chép link mời', copied: 'Đã sao chép link mời',
-  plT: 'Người chơi', compT: 'Đội hình', auto: 'Tự chia theo số người', bot: '+ Thêm bot', start: 'Bắt đầu ván', waitHost: 'Đang chờ chủ phòng bắt đầu…', stepSec: 'Giây mỗi lượt đêm', debateSec: 'Giây bàn bạc', voteSec: 'Giây bỏ phiếu',
+  plT: 'Người chơi', compT: 'Đội hình', infoAll: 'Xem giải thích các vai', infoNone: 'Ẩn giải thích', infoBtn: 'Giải thích vai {x}', solo: 'Độc lập', auto: 'Tự chia theo số người', bot: '+ Thêm bot', start: 'Bắt đầu ván', waitHost: 'Đang chờ chủ phòng bắt đầu…', stepSec: 'Giây mỗi lượt đêm', debateSec: 'Giây bàn bạc', voteSec: 'Giây bỏ phiếu',
   later: 'Chưa chơi được (đang làm): {x}.', host: 'Chủ phòng', botTag: 'Bot', you: 'Bạn', offline: 'mất kết nối', kick: 'Mời ra', mayorTag: 'Trưởng Làng', loverTag: 'Cặp đôi', readyTag: 'Sẵn sàng',
   err: {noroom: 'Không tìm thấy phòng này.', started: 'Ván đã bắt đầu, chờ ván sau nhé.', full: 'Phòng đã đủ 12 người.', min: 'Cần ít nhất 4 người (có thể thêm bot).', count: 'Tổng số vai phải bằng số người chơi.', wolf: 'Cần ít nhất 1 Sói.', sleep: 'Bạn đang ngủ, không nói được.', night: 'Ban đêm cả làng ngủ, không được chat.', expired: 'Phiên cũ đã hết hạn.', name: 'Nhập tên trước đã.', code: 'Nhập mã phòng 4 chữ.'},
   conn: 'Mất kết nối, đang nối lại…', mic: 'Không bật được mic. Trình duyệt chặn, hoặc trang không chạy trên HTTPS/localhost.', kicked: 'Bạn đã bị mời ra khỏi phòng.',
@@ -49,7 +49,7 @@ const L = {
   peek: 'Bấm để xem', revealHint: 'Bấm để đóng. Chỉ mình bạn thấy thẻ này.', micOn: 'Mic bật', micOff: 'Mic tắt', sideT: 'Dân làng', tabLog: 'Diễn biến', tabChat: 'Trò chuyện', chatPh: 'Nhắn gì đó…', send: 'Gửi',
   gfxHi: 'Đồ họa: Cao', gfxLo: 'Đồ họa: Thấp', leave: 'Rời phòng', skipBtn: 'Bỏ qua lượt', again: 'Về phòng chờ', endWait: 'Chờ chủ phòng mở ván mới.', ch: {wolf: 'Sói', dead: 'Hồn ma'}},
  en: {hT: 'Enter the village', nameL: 'Your name', namePh: 'e.g. Long', create: 'Create a room', orT: 'or join a friend’s room', join: 'Join', codeL: 'Room code', copy: 'Copy invite link', copied: 'Invite link copied',
-  plT: 'Players', compT: 'Line-up', auto: 'Auto line-up for player count', bot: '+ Add bot', start: 'Start game', waitHost: 'Waiting for the host to start…', stepSec: 'Seconds per night turn', debateSec: 'Debate seconds', voteSec: 'Vote seconds',
+  plT: 'Players', compT: 'Line-up', infoAll: 'Explain all roles', infoNone: 'Hide explanations', infoBtn: 'Explain the {x}', solo: 'Solo', auto: 'Auto line-up for player count', bot: '+ Add bot', start: 'Start game', waitHost: 'Waiting for the host to start…', stepSec: 'Seconds per night turn', debateSec: 'Debate seconds', voteSec: 'Vote seconds',
   later: 'Not playable yet (in progress): {x}.', host: 'Host', botTag: 'Bot', you: 'You', offline: 'offline', kick: 'Remove', mayorTag: 'Mayor', loverTag: 'Lover', readyTag: 'Ready',
   err: {noroom: 'No room with that code.', started: 'The game has started; wait for the next one.', full: 'The room is full (12).', min: 'At least 4 players needed (bots count).', count: 'Role total must equal player count.', wolf: 'At least one wolf needed.', sleep: 'You are asleep and cannot talk.', night: 'The village sleeps at night: no chatting.', expired: 'Your old session expired.', name: 'Enter a name first.', code: 'Enter the 4-letter room code.'},
   conn: 'Connection lost, reconnecting…', mic: 'Could not turn on the mic. The browser blocked it, or the page is not on HTTPS/localhost.', kicked: 'You were removed from the room.',
@@ -111,6 +111,7 @@ try { scene = window.THREE && THREE.OrbitControls ? MSScene($('#stage'), $('#c')
 if (scene) { scene.relabel('LÀNG GỐC ĐA'); scene.autoRotate = true; scene.setPlayers([]); scene.view({night: true, dead: new Set()}); }
 
 /* ---------- network ---------- */
+const infoOpen = new Set(); // lobby: which role explanations are unfolded
 let pauseT = null, ws = null, S = null, me = null, offset = 0, retry = 0, sel = [], witchSave = false, infectOn = false, promptKey = '', seatIds = '', prevPhase = null, chats = [], denChats = [], denWasOpen = false, unread = false, leaving = false;
 const CFG = window.MS_CONFIG || {};
 const voice = MSVoice(o => send(o), {api: CFG.api || ''});
@@ -205,9 +206,11 @@ function renderLobby() {
   $('#lobbyPlayers').innerHTML = S.players.map(p => `<li class="${p.id === me.id ? 'me' : ''}"><span class="nm">${esc(p.name)}</span>${p.host ? `<span class="tag">${t('host')}</span>` : ''}${p.bot ? `<span class="tag">${t('botTag')}</span>` : ''}${p.id === me.id ? `<span class="tag">${t('you')}</span>` : ''}${p.online ? '' : `<span class="off">${t('offline')}</span>`}${host && p.id !== me.id ? `<button class="x" data-kick="${esc(p.id)}" aria-label="${t('kick')} ${esc(p.name)}">×</button>` : ''}</li>`).join('');
   $('#botBtn').hidden = !host || n >= 12; $('#autoBtn').hidden = !host;
   const roles = S.setup.roles, total = Object.values(roles).reduce((a, b) => a + b, 0);
-  $('#comp').innerHTML = S.playable.map(id => { const c = roles[id] || 0, multi = id === 'dan' || id === 'soi';
-    return `<div class="crow${c ? ' on' : ''}" style="--t:${rCol(id)}"><span class="mini">${svg(id)}</span><div><b>${esc(rName(id))}</b><small>${esc(D.teams[ROLE[id].t][lang])}</small></div>
-      <div class="step"><button data-r="${id}" data-d="-1" ${!host || !c ? 'disabled' : ''} aria-label="−">−</button><span>${c}</span><button data-r="${id}" data-d="1" ${!host || (!multi && c >= 1) || total >= 12 ? 'disabled' : ''} aria-label="+">+</button></div></div>`; }).join('')
+  // every role row can unfold its explanation (ⓘ), or all at once with the toggle next to the title
+  $('#infoAll').textContent = infoOpen.size >= S.playable.length ? t('infoNone') : t('infoAll');
+  $('#comp').innerHTML = S.playable.map(id => { const c = roles[id] || 0, multi = id === 'dan' || id === 'soi', open = infoOpen.has(id);
+    return `<div class="crow${c ? ' on' : ''}${open ? ' open' : ''}" style="--t:${rCol(id)}"><span class="mini">${svg(id)}</span><div><b>${esc(rName(id))}<button class="info" data-info="${id}" aria-expanded="${open}" aria-label="${esc(fmt(t('infoBtn'), {x: rName(id)}))}">i</button></b><small>${esc(D.teams[ROLE[id].t][lang])}</small></div>
+      <div class="step"><button data-r="${id}" data-d="-1" ${!host || !c ? 'disabled' : ''} aria-label="−">−</button><span>${c}</span><button data-r="${id}" data-d="1" ${!host || (!multi && c >= 1) || total >= 12 ? 'disabled' : ''} aria-label="+">+</button></div>${open ? `<p class="cdesc">${esc(ROLE[id][lang][1])}</p>` : ''}</div>`; }).join('')
     + (D.roles.some(r => !r.ready) ? `<p class="later">${esc(fmt(t('later'), {x: D.roles.filter(r => !r.ready).map(r => r[lang][0]).join(', ')}))}</p>` : '');
   const cc = $('#compCount'); cc.textContent = `${total} / ${n}`; cc.className = 'count ' + (total === n ? 'good' : 'bad');
   const tm = (k, v) => `<label>${t(k)}<input type="number" min="10" max="600" value="${v}" data-tm="${k}" ${host ? '' : 'disabled'}></label>`;
@@ -394,7 +397,8 @@ $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') ($('#code
 $('#lobbyPlayers').onclick = e => { const b = e.target.closest('[data-kick]'); if (b) send({t: 'kick', id: b.dataset.kick}); };
 $('#botBtn').onclick = () => send({t: 'bot'});
 $('#autoBtn').onclick = () => { const n = Math.max(4, S.players.length), r = {soi: Math.max(1, Math.round(n / 4)), tien: 1}; if (n >= 6) r.phu = 1; if (n >= 7) r.tho = 1; if (n >= 8) r.bao = 1; if (n >= 9) r.cup = 1; if (n >= 10) r.qua = 1; if (n >= 11) { r.trang = 1; r.soi--; } if (n >= 12) r.than = 1; const u = Object.values(r).reduce((a, b) => a + b, 0); if (n > u) r.dan = n - u; sendSetup(r); };
-$('#comp').onclick = e => { const b = e.target.closest('[data-r]'); if (!b || b.disabled) return; const r = {...S.setup.roles}; r[b.dataset.r] = Math.max(0, (r[b.dataset.r] || 0) + +b.dataset.d); if (!r[b.dataset.r]) delete r[b.dataset.r]; $('#lobbyErr').textContent = ''; sendSetup(r); };
+$('#infoAll').onclick = () => { if (infoOpen.size >= S.playable.length) infoOpen.clear(); else S.playable.forEach(id => infoOpen.add(id)); renderLobby(); };
+$('#comp').onclick = e => { const inf = e.target.closest('[data-info]'); if (inf) { const id = inf.dataset.info; infoOpen.has(id) ? infoOpen.delete(id) : infoOpen.add(id); return renderLobby(); } const b = e.target.closest('[data-r]'); if (!b || b.disabled) return; const r = {...S.setup.roles}; r[b.dataset.r] = Math.max(0, (r[b.dataset.r] || 0) + +b.dataset.d); if (!r[b.dataset.r]) delete r[b.dataset.r]; $('#lobbyErr').textContent = ''; sendSetup(r); };
 $('#timers').onchange = () => sendSetup();
 $('#startBtn').onclick = () => { $('#lobbyErr').textContent = ''; send({t: 'start'}); };
 $('#copyBtn').onclick = async () => { const url = location.origin + '/?r=' + S.code; try { await navigator.clipboard.writeText(url); toast(t('copied')); } catch (e) { toast(url); } };
