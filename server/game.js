@@ -331,21 +331,24 @@ class Room {
   // one ballot's weight: the Mayor's counts double, so does the Influencer's the day after a completed mission
   weight(q) { const dv = this.doubleVote && this.doubleVote.n === this.n ? this.doubleVote.id : null; return 1 + (q.id === this.mayor ? 1 : 0) + (q.id === dv ? 1 : 0); }
   // Hanging, in two rounds.
-  // Round 1 (accuse): vote for a player or cast a blank vote. Only a player with MORE than half of all ballots
-  //   (the Raven's +2 included) is accused; otherwise nobody hangs today.
+  // Round 1 (accuse): vote for a player or cast a blank vote. If MORE than half of the living players voted for a
+  //   player (one head, one vote here; blank and missing votes not counted), the player with the most votes (the
+  //   Mayor's double vote and the Raven's +2 included) is accused. Too few ballots for players, or a tie at the top, and nobody hangs today.
   // Last words: the accused speaks alone.
-  // Round 2 (vote again): everyone else votes hang or spare. The accused hangs only if "hang" is more than half of all
-  //   their ballots; a missing vote counts as spare.
+  // Round 2 (vote again): everyone else votes hang or spare. The accused hangs only if MORE than half of the living
+  //   players (the accused included, one head one vote) chose "hang"; a missing vote counts as spare.
   voteStep(kind, then) {
     this.clearPrompts(); this.sub = 'vote';
     const alive = this.alive(); alive.forEach(q => { q.vote = null; q.prompt = {kind: 'vote', step: 'vote', options: alive.map(x => x.id).filter(id => id !== q.id), done: false}; });
     this.updateTally();
     this.wait(this.setup.voteSec, () => {
-      this.updateTally(); const t = this.tally, top = Object.keys(t.count).find(id => t.count[id] > t.total / 2) || null;
+      this.updateTally(); const t = this.tally, max = Math.max(0, ...Object.values(t.count)), tops = Object.keys(t.count).filter(id => t.count[id] === max);
       this.clearPrompts();
-      if (!top) return this.verdict(null, then);
+      if (!(t.cast > t.total / 2)) return this.verdict(null, then, null, 'few');
+      if (tops.length !== 1) return this.verdict(null, then, null, 'tie');
+      const top = tops[0];
       // last words: before the second vote, only the accused speaks; every other mic is locked, chat stays open
-      this.accused = top; this.sub = 'lastwords'; this.ev(['accused', top, t.count[top], t.total]);
+      this.accused = top; this.sub = 'lastwords'; this.ev(['accused', top, t.count[top], t.total, t.cast]);
       this.find(top).prompt = {kind: 'lastwords', step: 'lastwords', options: [], done: false};
       this.wait(this.setup.lastSec, () => this.confirmStep(then));
       this.botsAct();
@@ -362,7 +365,7 @@ class Room {
     this.botsAct();
   }
   // spared: the accused the village chose not to hang in the second round
-  verdict(out, then, spared) {
+  verdict(out, then, spared, why) {
     this.accused = null; this.clearPrompts();
     const end = () => { this.mission = null; this.sub = 'verdict'; this.push(); this.wait(5, () => this.runQueue(() => { if (!this.checkWin()) then(); })); };
     // Cloak of the Prince: the village cannot hang its holder (they are spared at the gallows)
@@ -372,20 +375,20 @@ class Room {
       const inf = this.mission && this.find(this.mission.by);
       if (inf && inf.alive && this.mission.id === out) { inf.info.push({k: 'missionOk'}); this.doubleVote = {id: inf.id, n: this.n + 1}; }
     } else if (spared) this.ev(['spare', spared, this.tally.yes, this.tally.total]);
-    else this.ev(['nohang']);
+    else this.ev(why === 'tie' ? ['tie'] : ['nohang']);
     end();
   }
   updateTally() {
     const votes = {}, alive = this.alive();
     if (this.sub === 'confirm') {   // round 2: hang or spare, the accused does not vote
-      let yes = 0, no = 0, total = 0;
-      for (const q of alive) if (q.id !== this.accused) { const w = this.weight(q); total += w; if (q.vote) { votes[q.id] = q.vote; if (q.vote === 'yes') yes += w; else no += w; } }
+      let yes = 0, no = 0; const total = alive.length;   // majority of the LIVING, counted in heads
+      for (const q of alive) if (q.id !== this.accused && q.vote) { votes[q.id] = q.vote; if (q.vote === 'yes') yes++; else no++; }
       this.tally = {count: {}, votes, yes, no, total, need: Math.floor(total / 2) + 1, confirm: true}; return;
     }
-    const count = {}; let total = 0;
-    for (const q of alive) { const w = this.weight(q); total += w; if (q.vote) { votes[q.id] = q.vote; if (q.vote !== 'blank') count[q.vote] = (count[q.vote] || 0) + w; } }
+    const count = {}, total = alive.length; let cast = 0;   // majority of the LIVING: total = living players, cast = how many of them voted for a player (not blank)
+    for (const q of alive) if (q.vote) { votes[q.id] = q.vote; if (q.vote !== 'blank') { count[q.vote] = (count[q.vote] || 0) + this.weight(q); cast++; } }
     if (this.sub === 'vote') for (const r of this.ravens || []) if (this.find(r) && this.find(r).alive) count[r] = (count[r] || 0) + 2;
-    this.tally = {count, votes, total, need: Math.floor(total / 2) + 1};
+    this.tally = {count, votes, total, cast, need: Math.floor(total / 2) + 1};
   }
   kill(q, reason) {
     if (!q || !q.alive) return;
