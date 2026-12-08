@@ -33,7 +33,7 @@ function suggest(n) {
 class Room {
   constructor(code, onEmpty) {
     this.code = code; this.onEmpty = onEmpty; this.players = []; this.phase = 'lobby'; this.sub = null;
-    this.setup = {roles: suggest(4), stepSec: 30, debateSec: 120, voteSec: 40};
+    this.setup = {roles: suggest(4), stepSec: 30, debateSec: 120, voteSec: 40, lastSec: 20};
     this.log = []; this.timer = null; this.deadline = 0; this.botTimers = new Set();
   }
   /* ---------- membership ---------- */
@@ -88,7 +88,7 @@ class Room {
     for (const id of UNIQUE) if (roles[id] > 1) roles[id] = 1;
     if (total <= MAXP) this.setup.roles = roles;
     const n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, (v | 0) || d));
-    this.setup.stepSec = n(m.stepSec, 10, 120, this.setup.stepSec); this.setup.debateSec = n(m.debateSec, 20, 600, this.setup.debateSec); this.setup.voteSec = n(m.voteSec, 10, 120, this.setup.voteSec);
+    this.setup.stepSec = n(m.stepSec, 10, 120, this.setup.stepSec); this.setup.debateSec = n(m.debateSec, 20, 600, this.setup.debateSec); this.setup.voteSec = n(m.voteSec, 10, 120, this.setup.voteSec); this.setup.lastSec = n(m.lastSec, 5, 120, this.setup.lastSec);
     this.push();
   }
   error(p, code) { if (p.ws) p.ws.send(JSON.stringify({t: 'error', code})); }
@@ -108,7 +108,7 @@ class Room {
   toLobby() {
     this.stopTimers(); this.phase = 'lobby'; this.sub = null; this.winner = null; this.log = [];
     // forget the finished game: no Mayor, lovers, votes or timer carried into the lobby
-    Object.assign(this, {n: 0, mayor: null, lovers: [], tally: null, deadline: 0, queue: [], raven: null, angel: null, firstDeath: null});
+    Object.assign(this, {n: 0, mayor: null, lovers: [], tally: null, deadline: 0, queue: [], raven: null, angel: null, firstDeath: null, accused: null});
     this.players.forEach(q => Object.assign(q, {role: null, alive: true, info: [], prompt: null, ready: false, vote: null}));
     this.players = this.players.filter(q => q.bot || q.ws); const h = this.players.find(q => !q.bot); if (!this.host && h) h.host = true;
     // someone left during the game: re-balance the line-up so "Start" works straight away
@@ -182,6 +182,7 @@ class Room {
     const s = pr.step;
     if (pr.kind === 'vote') { if (!ids.length) return; p.vote = ids[0]; this.updateTally(); if (this.alive().every(q => q.vote)) this.timeout(); else this.push(); return; }
     if (pr.kind === 'coup') { if (ids[0]) this.coup(p, ids[0]); return; }
+    if (pr.kind === 'lastwords') { pr.done = true; return this.timeout(); }
     if (pr.kind === 'lovers') { pr.done = true; if (this.players.every(q => !q.prompt || q.prompt.done)) this.stepDone(); else this.push(); return; }
     if (pr.kind === 'witch') {
       if (m.save && pr.canSave) { this.night.save = true; this.heal = false; }
@@ -300,14 +301,23 @@ class Room {
       let out = null;
       if (top.length === 1) out = top[0];
       else if (top.length > 1) { const mv = this.find(this.mayor); if (mv && mv.alive && top.includes(mv.vote)) out = mv.vote; }
-      if (out) {
-        this.ev(['hang', out]); this.kill(this.find(out), 'vote');
-        const inf = this.mission && this.find(this.mission.by);
-        if (inf && inf.alive && this.mission.id === out) { inf.info.push({k: 'missionOk'}); this.doubleVote = {id: inf.id, n: this.n + 1}; }
-      } else this.ev(['nohang']);
-      this.mission = null;
-      this.sub = 'verdict'; this.push();
-      this.wait(5, () => this.runQueue(() => { if (!this.checkWin()) then(); }));
+      const verdict = () => {
+        this.accused = null; this.clearPrompts();
+        if (out) {
+          this.ev(['hang', out]); this.kill(this.find(out), 'vote');
+          const inf = this.mission && this.find(this.mission.by);
+          if (inf && inf.alive && this.mission.id === out) { inf.info.push({k: 'missionOk'}); this.doubleVote = {id: inf.id, n: this.n + 1}; }
+        } else this.ev(['nohang']);
+        this.mission = null;
+        this.sub = 'verdict'; this.push();
+        this.wait(5, () => this.runQueue(() => { if (!this.checkWin()) then(); }));
+      };
+      if (!out) return verdict();
+      // last words: before the hanging, only the condemned speaks; every other mic is locked, chat stays open
+      this.accused = out; this.sub = 'lastwords'; this.ev(['accused', out]);
+      this.find(out).prompt = {kind: 'lastwords', step: 'lastwords', options: [], done: false};
+      this.wait(this.setup.lastSec, verdict);
+      this.botsAct();
     });
     this.botsAct();
   }
@@ -369,7 +379,7 @@ class Room {
     for (const b of this.players.filter(q => q.bot && q.prompt && !q.prompt.done)) {
       const t = setTimeout(() => {
         this.botTimers.delete(t); const pr = b.prompt; if (!pr || pr.done) return;
-        if (pr.kind === 'lovers') return this.act(b, {ok: true});
+        if (pr.kind === 'lovers' || pr.kind === 'lastwords') return this.act(b, {ok: true});
         if (pr.kind === 'coup') { if (Math.random() < .15) this.act(b, {targets: [pick(pr.options)]}); return; }
         if (pr.kind === 'peek') return this.act(b, {peek: Math.random() < .5});
         if (pr.kind === 'lua') return this.act(b, pr.canIgnite && (pr.doused.length >= 2 || Math.random() < .3) ? {ignite: true} : pr.options.length ? {targets: [pick(pr.options)]} : {skip: true});
@@ -384,8 +394,11 @@ class Room {
   }
 
   /* ---------- chat & voice rules ---------- */
-  hears(l, s) { // does listener l hear speaker s?
+  // does listener l hear speaker s? voice=false asks about text chat, which the last-words lock does not touch
+  hears(l, s, voice = true) {
     if (l === s) return false;
+    // last words: the condemned is heard by everyone; the living are silenced; the dead keep talking among themselves (as always, the living never hear them)
+    if (voice && this.phase === 'day' && this.sub === 'lastwords') return (s.id === this.accused && s.alive) || (!s.alive && !l.alive);
     if (this.phase === 'lobby' || this.phase === 'end' || this.phase === 'reveal') return true;
     if (this.phase === 'night') return (this.wolfTalk(l) && this.wolfTalk(s)) || (this.loveTalk(l) && this.loveTalk(s)); // night: the pack on its turn, the lovers on theirs
     if (!l.alive) return true;                       // by day the dead hear everyone
@@ -401,7 +414,7 @@ class Room {
     if (!ch) return this.error(p, 'night');
     const msg = JSON.stringify({t: 'chat', from: p.id, name: p.name, text, ch, n: this.n || 0});
     // wolf den messages go to the living pack only: no other role, not even the dead, ever receives them
-    const to = ch === 'wolf' ? this.players.filter(q => this.wolfTalk(q)) : ch === 'love' ? this.players.filter(q => this.loveTalk(q)) : this.players.filter(q => q === p || this.hears(q, p));
+    const to = ch === 'wolf' ? this.players.filter(q => this.wolfTalk(q)) : ch === 'love' ? this.players.filter(q => this.loveTalk(q)) : this.players.filter(q => q === p || this.hears(q, p, false));
     for (const q of to) if (q.ws) q.ws.send(msg);
   }
 
@@ -419,7 +432,7 @@ class Room {
     const night = this.phase === 'night', actor = !!(me.prompt && night);
     return {
       t: 'state', now: Date.now(), code: this.code, phase: this.phase, sub: this.sub, n: this.n || 0, deadline: this.deadline,
-      setup: this.setup, playable: PLAYABLE, log: this.publicLog(over), winner: this.winner || null, tally: this.sub === 'vote' || this.sub === 'mayor' || this.sub === 'verdict' ? this.tally : null,
+      setup: this.setup, playable: PLAYABLE, log: this.publicLog(over), winner: this.winner || null, tally: this.sub === 'vote' || this.sub === 'mayor' || this.sub === 'verdict' || this.sub === 'lastwords' ? this.tally : null, accused: this.sub === 'lastwords' ? this.accused : null,
       mayor: this.mayor || null, couple: over && this.lovers && this.lovers.length === 2 ? this.lovers : null,   // revealed to everyone when the game ends
       players: this.players.map(q => ({id: q.id, name: q.name, host: q.host, bot: q.bot, online: q.bot || !!q.ws, alive: q.alive, ready: !!q.ready,
         // roles stay secret until the game ends, even after death: you see your own, and the pack sees the pack (the White Wolf passes as a plain wolf)

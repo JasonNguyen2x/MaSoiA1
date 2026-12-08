@@ -17,6 +17,8 @@ body.ghost #c{filter:grayscale(.85) brightness(.9)}
 .btn.main{background:var(--red);border-color:var(--red);color:#fff;font-size:16px;padding:0 24px}
 .btn.main:hover:not(:disabled){background:#ef5a4c}
 .btn.wide{width:100%}
+.btn.locked{opacity:.55;border-color:#ff9b8f;color:#ffb3a8}
+.btn.locked svg{stroke:#ff9b8f}
 .btn[aria-pressed=true]{background:rgba(63,181,143,.22);border-color:var(--jade)}
 .btn.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 14px;font-size:16px;width:100%}
