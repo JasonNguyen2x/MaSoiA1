@@ -177,6 +177,14 @@ body.asleep #veil{opacity:1;pointer-events:auto}
 .zz{text-align:center;padding:20px}
 .zz h2{font-size:34px;margin:14px 0 6px}
 .zz p{color:var(--mute);margin:0}
+/* while a role is awake, the sleepers see that role's emblem instead of the moon */
+.vrole{--t:var(--gold);width:104px;height:104px;margin:auto;border-radius:50%;display:grid;place-items:center;color:var(--t);
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--t) 28%,#0b1526),#060b16 75%);border:3px solid var(--t);
+  box-shadow:0 0 0 8px color-mix(in srgb,var(--t) 12%,transparent),0 0 46px color-mix(in srgb,var(--t) 45%,transparent);animation:glowpulse 2.6s ease-in-out infinite}
+.vrole svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.vrole.pop{animation:popin .5s cubic-bezier(.2,.8,.3,1.3),glowpulse 2.6s ease-in-out .5s infinite}
+@keyframes glowpulse{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--t) 6%,transparent),0 0 70px color-mix(in srgb,var(--t) 60%,transparent)}}
+@keyframes popin{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 .moonic{width:84px;height:84px;margin:auto;border-radius:50%;box-shadow:inset -18px -6px 0 0 #f4f0dc;transform:rotate(-20deg);animation:breathe 4s ease-in-out infinite}
 @keyframes breathe{50%{opacity:.6;transform:rotate(-20deg) scale(.94)}}
 #toast{position:fixed;z-index:50;left:50%;top:80px;transform:translateX(-50%);background:#1d2f52;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none}
@@ -247,4 +255,4 @@ body.asleep #veil{opacity:1;pointer-events:auto}
   #toast{top:64px;max-width:calc(100% - 20px)}
 }
 @media(max-width:380px){.brand .a1{display:none}#phName{display:none}}
-@media(prefers-reduced-motion:reduce){.flip,#veil,#myCard,.moonic,.lovebox .hearts{transition:none;animation:none}}
+@media(prefers-reduced-motion:reduce){.flip,#veil,#myCard,.moonic,.vrole,.lovebox .hearts{transition:none;animation:none}}

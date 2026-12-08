@@ -206,6 +206,15 @@ function renderGame() {
   $('#phPill').className = 'pill' + (ph === 'day' ? ' day' : '');
   $('#phName').textContent = S.sub ? t('step')[S.sub] || '' : '';
   $('#veilT').textContent = t('asleep'); $('#veilS').textContent = night && S.sub ? fmt(t('awake'), {x: t('step')[S.sub]}) : '';
+  // the sleepers' veil shows the emblem of whoever is awake (the turn itself is public); the moon between turns
+  const vr = night && S.sub ? (S.sub === 'lovers' ? 'lovers' : ROLE[S.sub] ? S.sub : null) : null, ve = $('#veilRole');
+  $('#veilMoon').hidden = !!vr; ve.hidden = !vr;
+  if (vr && ve.dataset.k !== vr) {
+    ve.dataset.k = vr; ve.style.setProperty('--t', vr === 'lovers' ? '#ff5c8a' : rCol(vr));
+    ve.innerHTML = vr === 'lovers' ? HEART_SVG : svg(vr); ve.setAttribute('aria-label', t('step')[S.sub] || '');
+    ve.classList.remove('pop'); void ve.offsetWidth; ve.classList.add('pop');
+  }
+  if (!vr) ve.dataset.k = '';
   // players
   const lovers = new Set(me.lovers || []), tally = S.tally || {count: {}};
   $('#gPlayers').innerHTML = S.players.map(p => { const role = p.role ? `<span class="tag role" style="--t:${rCol(p.role)}">${esc(rName(p.role))}</span>` : '';
