@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma Sói A1</title>
+<meta name="claude:search" content="Bản dựng thử bối cảnh 3D cho game Ma Sói A1: làng quê Việt Nam về đêm với đình làng mái ngói, cây đa, lũy tre, ruộng lúa, núi đá vôi và mười hai người chơi quanh đống lửa. Người xem xoay camera, chạy từng lượt đêm và ngày, xem 25 vai trò và luật thắng song ngữ Việt và Anh. Giống diorama game werewolf / social deduction.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Lexend:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a folk-tale party game, warm and a little eerie
+   IDEA a lantern-lit Vietnamese village courtyard, like the diorama on a board-game box
+   PICTURE full-bleed live 3D village: đình làng, cây đa, lũy tre, ruộng, núi đá vôi, twelve players round a fire
+   COLOUR night indigo #0b1526, lantern red #e0473a, fire gold #ffb547, jade #3fb58f
+   TYPE Lexend 800 display + Be Vietnam Pro text (full Vietnamese diacritics)
+   LAYOUT scene fills the screen; title top-left, role book right, turn panel bottom-left; phone: scene on top, panels below */
+:root{color-scheme:dark;--bg:#0b1526;--ink:#f3ecdf;--mute:#b8b2a7;--panel:rgba(10,19,35,.84);--line:rgba(243,236,223,.14);--red:#e0473a;--gold:#ffb547;--jade:#3fb58f;--blue:#8fa8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Lexend,'Be Vietnam Pro',sans-serif;margin:0;line-height:1.08;letter-spacing:-.02em}
+button{font:inherit;color:inherit}
+#stage{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 20%,#1b2b48,#0b1526)}
+#c{display:block;width:100%;height:100%;outline:none;touch-action:none}
+.brand{position:absolute;top:20px;left:24px;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.brand h1{font-size:clamp(34px,4.4vw,52px);font-weight:800;display:flex;align-items:center;gap:12px}
+.a1{font-size:.56em;background:var(--red);color:#fff4e0;padding:.12em .42em .16em;border-radius:.4em;text-shadow:none;box-shadow:0 0 0 3px rgba(255,181,71,.55)}
+.brand p{margin:6px 0 0;color:#ece4d6;font-weight:600}
+.tools{position:absolute;top:22px;right:344px;display:flex;gap:8px}
+.btn{font-weight:600;font-size:15px;line-height:1;background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer;backdrop-filter:blur(8px)}
+.btn:hover{border-color:rgba(255,181,71,.6)}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn[aria-pressed=true]{background:rgba(255,181,71,.18);border-color:var(--gold)}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;padding:0 26px;font-size:16px}
+.btn.main:hover{background:#ef5a4c}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(10px)}
+.hud{position:fixed;left:16px;bottom:16px;width:min(600px,calc(100% - 360px));padding:18px 20px}
+.ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{font-weight:600;font-size:13px;line-height:1;padding:7px 12px;border-radius:999px;background:#1d2f52;color:#cfe0ff;white-space:nowrap}
+.pill.day{background:#f4d58a;color:#3a2a08}
+.ph h2{font-size:26px;font-weight:800}
+#phDesc{margin:8px 0 6px;color:#ddd6ca;font-size:16px}
+#log{margin:0 0 12px;font-weight:600;color:#ffd9a0;min-height:1.5em}
+#steps{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+#steps li{font-size:13px;padding:5px 10px 5px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#steps li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+#steps li.d::before{background:var(--gold)}
+#steps li.on{color:#fff;border-color:var(--gold);background:rgba(255,181,71,.16)}
+#steps li.off{opacity:.35;text-decoration:line-through}
+.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#hint{color:var(--mute);font-size:13px}
+.book{position:fixed;top:16px;right:16px;bottom:16px;width:316px;display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.tab{min-height:44px;border-radius:12px;border:0;background:transparent;font-family:Lexend,sans-serif;font-weight:600;font-size:16px;cursor:pointer;color:var(--mute)}
+.tab[aria-selected=true]{background:rgba(255,255,255,.07);color:var(--ink)}
+.pane{overflow-y:auto;padding:12px 12px 16px;flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13px;font-weight:600;cursor:pointer;color:var(--mute);white-space:nowrap}
+.chip[aria-pressed=true]{color:var(--ink);border-color:var(--c,var(--gold));background:color-mix(in srgb,var(--c,var(--gold)) 18%,transparent)}
+#cardList{display:flex;flex-direction:column;gap:8px}
+.card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:11px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);transition:border-color .3s,background .3s}
+.card.on{border-color:var(--t);background:color-mix(in srgb,var(--t) 16%,transparent)}
+.ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--t) 22%,#0b1526);color:var(--t);border:2px solid var(--t)}
+.ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font-size:16px;font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.card small{display:block;color:var(--t);font-weight:600;font-size:13px;margin-top:2px}
+.card p{margin:4px 0 0;font-size:13px;color:#d6cfc3;line-height:1.45}
+.new{font:600 11px/1 'Be Vietnam Pro',sans-serif;padding:3px 6px;border-radius:6px;background:rgba(143,168,255,.18);color:#cdd8ff;letter-spacing:0}
+.pane h3.sec{font-size:17px;margin:4px 2px 10px}
+.list{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:8px}
+.list li{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border-left:3px solid var(--c,var(--line));font-size:14px}
+.note{margin:10px 2px 0;font-size:13px;color:var(--mute)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;font-size:18px;color:var(--mute);pointer-events:none;text-align:center;padding:20px}
+@media(max-width:900px){
+html,body{height:auto;overflow:auto}
+#stage{position:relative;height:min(62svh,560px)}
+.tools{right:12px;top:auto;bottom:12px}
+.brand{top:14px;left:16px}
+.hud,.book{position:static;width:auto;margin:12px 16px}
+.book{max-height:none}
+.pane{overflow:visible}
+#cardList{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.card{flex:0 0 min(260px,80vw);scroll-snap-align:start}
+}
+@media(max-width:600px){.ph h2{font-size:22px}.hud{padding:14px}.brand p{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" aria-label="Làng Gốc Đa: đình làng, cây đa, lũy tre, ruộng lúa và mười hai người chơi quanh đống lửa" tabindex="0"></canvas>
+  <p id="loading">Đang dựng làng…</p>
+  <header class="brand"><h1>Ma Sói <span class="a1">A1</span></h1><p id="sub">Làng Gốc Đa · dựng thử bối cảnh</p></header>
+  <div class="tools"><button class="btn" id="rot" aria-pressed="true">Tự xoay</button><button class="btn" id="lang" aria-label="Đổi ngôn ngữ">EN</button></div>
+</div>
+<section class="hud panel" aria-live="polite">
+  <div class="ph"><span class="pill" id="phDay">Đêm 1</span><h2 id="phName">Bầy Sói săn mồi</h2></div>
+  <p id="phDesc"></p>
+  <p id="log"></p>
+  <ol id="steps"></ol>
+  <div class="row"><button class="btn main" id="next">Lượt tiếp</button><span id="hint">Kéo để xoay · cuộn để phóng to</span></div>
+</section>
+<aside class="book panel">
+  <div class="tabs" role="tablist"><button class="tab" role="tab" id="tabR" aria-selected="true">Vai trò</button><button class="tab" role="tab" id="tabM" aria-selected="false">Cơ chế</button></div>
+  <div class="pane" id="paneR"><div class="chips" id="chips"></div><div id="cardList"></div><p class="note" id="noteR"></p></div>
+  <div class="pane" id="paneM" hidden></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="data.js"></script>
+<script src="textures.js"></script>
+<script src="scene.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const D=window.MS_DATA,PH=D.phases,DM=D.demo,ix=id=>PH.findIndex(p=>p.id===id);
+const UI={
+ vi:{sub:'Làng Gốc Đa · dựng thử bối cảnh',next:'Lượt tiếp',rot:'Tự xoay',night:'Đêm',day:'Ngày',roles:'Vai trò',mech:'Cơ chế',all:'Tất cả',hint:'Kéo để xoay · cuộn để phóng to · phím → sang lượt',lang:'EN',
+  neu:'Thiết kế mới',wins:'Điều kiện thắng',rules:'Luật bàn chơi',gate:'LÀNG GỐC ĐA',load:'Không tải được thư viện 3D. Hãy tải lại trang.',
+  noteR:'Danh sách 25 vai và thứ tự lượt theo hệ thống Agrou. Tên và mô tả viết lại cho Ma Sói A1. Nhãn “Thiết kế mới” là vai Agrou chỉ lộ tên, năng lực do Ma Sói A1 tự thiết kế.',
+  noteM:'Bàn mẫu 12 người: tên người chơi và diễn biến là ví dụ. Mọi hành động đêm được xử lý cùng lúc vào bình minh.',
+  dawnNone:'Đêm qua không ai chết.',died:'Sáng nay',hang:'Làng không treo ai.',mayorIs:'được bầu làm Trưởng Làng.',target:'Mục tiêu',lovers:'Cặp đôi',and:'và',accused:'Bị đưa ra treo cổ'},
+ en:{sub:'Banyan Village · setting preview',next:'Next turn',rot:'Orbit',night:'Night',day:'Day',roles:'Roles',mech:'Rules',all:'All',hint:'Drag to orbit · scroll to zoom · → for next turn',lang:'VI',
+  neu:'New design',wins:'Win conditions',rules:'Table rules',gate:'LÀNG GỐC ĐA',load:'Could not load the 3D library. Please reload.',
+  noteR:'The 25 roles and turn order follow Agrou’s system. Names and texts are rewritten for Ma Sói A1. “New design” marks roles where Agrou exposed only the name, so the ability is our own.',
+  noteM:'12-player sample table: names and events are examples. All night actions resolve together at dawn.',
+  dawnNone:'Nobody died last night.',died:'This morning',hang:'The village hangs nobody.',mayorIs:'is elected Mayor.',target:'Target',lovers:'Lovers',and:'and',accused:'Up for hanging'}
+};
+const ICON={
+ dan:'<path d="M6 26 24 10l18 16Z"/><circle cx="24" cy="33" r="7"/>',
+ eye:'<path d="M4 24c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S10 33 4 24Z"/><circle cx="24" cy="24" r="6"/>',
+ potion:'<path d="M19 6h10M20 6v10L10 36a5 5 0 0 0 4 7h20a5 5 0 0 0 4-7L28 16V6"/><path d="M14 30h20"/>',
+ gun:'<path d="M4 24h30l4-4h6v6h-8l-4 4H20l-3 8h-7l3-8H4Z"/>',
+ arrow:'<path d="M8 40 36 12M28 10h10v10M8 34v6h6"/><path d="M18 18c-2-3 1-7 4-5 3-2 6 2 4 5l-4 4Z"/>',
+ shield:'<path d="M24 5 40 11v12c0 10-7 17-16 20C15 40 8 33 8 23V11Z"/><path d="m17 24 5 5 9-10"/>',
+ crow:'<path d="M6 30c8-2 12-10 20-10 5 0 8 3 10 6l6 1-6 3c-2 6-9 10-18 10l-6 4 2-6Z"/>',
+ girl:'<circle cx="24" cy="18" r="8"/><path d="M16 16l-6 6M32 16l6 6M12 42c2-8 6-12 12-12s10 4 12 12"/>',
+ candle:'<path d="M18 22h12v20H18Z"/><path d="M24 6c4 5 4 9 0 11-4-2-4-6 0-11Z"/>',
+ skull:'<path d="M10 22a14 14 0 0 1 28 0v8l-4 2v8H14v-8l-4-2Z"/><circle cx="18" cy="24" r="3"/><circle cx="30" cy="24" r="3"/>',
+ paw:'<circle cx="24" cy="31" r="7"/><circle cx="13" cy="21" r="3.5"/><circle cx="20" cy="13" r="3.5"/><circle cx="28" cy="13" r="3.5"/><circle cx="35" cy="21" r="3.5"/>',
+ star:'<path d="m24 6 5.5 11.5L42 19l-9 8.5 2.2 12.5L24 34l-11.2 6 2.2-12.5-9-8.5 12.5-1.5Z"/>',
+ bomb:'<circle cx="21" cy="29" r="12"/><path d="M29 20l5-5M34 15c2-3 5-4 8-3M36 9l2-3M40 14l3-1"/>',
+ fist:'<path d="M14 22v-8a3 3 0 0 1 6 0v6M20 20v-8a3 3 0 0 1 6 0v8M26 20v-6a3 3 0 0 1 6 0v8M32 22v-3a3 3 0 0 1 6 0v9c0 8-5 14-13 14h-2c-6 0-11-5-11-11v-8l6 4"/>',
+ wolf:'<path d="M10 8l6 12h16l6-12M16 20l-4 10 12 12 12-12-4-10"/><path d="M19 28h2M27 28h2"/>',
+ mist:'<path d="M6 18h28M12 26h30M6 34h26M14 42h20"/>',
+ syringe:'<path d="M30 8l10 10M35 13 17 31h-6v-6l18-18M11 37l-5 5M21 21l4 4M25 17l4 4"/>',
+ moon:'<path d="M30 6a18 18 0 1 0 12 26A15 15 0 0 1 30 6Z"/>',
+ wing:'<path d="M8 36c4-14 14-24 32-28-2 10-6 16-12 20 4 0 7-1 10-3-4 8-12 12-22 12Z"/>',
+ knife:'<path d="M8 40l10-10M18 30 40 8c0 10-6 20-16 26Z"/><path d="M14 26l8 8"/>',
+ fire:'<path d="M24 6c8 8 12 14 12 22a12 12 0 0 1-24 0c0-6 3-9 6-12 0 5 2 7 4 8 0-7 1-12 2-18Z"/>',
+ star4:'<path d="M24 4 28 20 44 24 28 28 24 44 20 28 4 24 20 20Z"/>',
+ crown:'<path d="M8 36 6 14l10 8 8-12 8 12 10-8-2 22Z"/><path d="M8 40h32"/>',
+ grave:'<path d="M14 42V18a10 10 0 0 1 20 0v24Z"/><path d="M24 22v10M19 26h10M8 42h32"/>'
+};
+const HL={cup:['cup'],tien:['tien','suong'],soi:['soi','soiden','gayme','be'],trang:['trang'],bao:['bao','thu'],phu:['phu'],solo:['sat','lua','ninja'],qua:['qua'],
+ dawn:['chet','tho','dong','goi'],mayor:['truong'],talk:['dan','anh'],vote:['dan','doc','phao','than']};
+let st={i:ix('soi'),n:1,lang:'vi',rot:true,tab:'R',f:'all'};
+let S=null;
+
+const isDead=(j,n,i)=>DM.events.some(e=>e.seat===j&&(e.n<n||(e.n===n&&e.at==='dawn'&&i>=ix('dawn'))));
+const actorsOf=p=>p.id==='soi'?DM.wolves:p.act?DM.seats.map((r,j)=>r===p.act?j:-1).filter(j=>j>=0):[];
+function ok(i,n){const p=PH[i];if(p.only==='n1'&&n>1)return false;if(p.only==='even'&&n%2)return false;
+ const a=actorsOf(p);if(a.length&&a.every(j=>isDead(j,n,i)))return false;return true}
+const nameOf=j=>DM.names[j];
+const roleOf=id=>D.roles.find(r=>r.id===id);
+
+function viewState(){
+ const p=PH[st.i],n=st.n,L=UI[st.lang],dead=new Set();
+ DM.names.forEach((_,j)=>{if(isDead(j,n,st.i))dead.add(j)});
+ const kill=DM.events.find(e=>e.n===n&&e.r==='kill'),white=DM.events.find(e=>e.n===n&&e.r==='white'),hang=DM.events.find(e=>e.n===n&&e.at==='vote');
+ const col=D.teams[(roleOf(p.act||'dan')||{t:'v'}).t].c;
+ const v={night:!p.d,actors:actorsOf(p).filter(j=>!dead.has(j)).map(seat=>({seat,color:col})),targets:[],eyes:[],dead,mayor:(n>1||st.i>=ix('mayor'))&&!dead.has(DM.mayor)?DM.mayor:null,accused:null};
+ let log='';
+ if(p.id==='soi'){v.eyes=DM.wolves.filter(j=>!dead.has(j));if(kill){v.targets=[kill.seat];log=`${L.target}: ${nameOf(kill.seat)}`}}
+ if(p.id==='phu'&&kill){v.targets=[kill.seat];log=`${L.target}: ${nameOf(kill.seat)}`}
+ if(p.id==='trang'&&white){v.targets=[white.seat];log=`${L.target}: ${nameOf(white.seat)}`}
+ if(p.id==='cup'){v.targets=DM.lovers.slice();log=`${L.lovers}: ${nameOf(DM.lovers[0])} ${L.and} ${nameOf(DM.lovers[1])}`}
+ if(p.id==='dawn'){const ds=DM.events.filter(e=>e.n===n&&e.at==='dawn');log=ds.length?`${L.died}: `+ds.map(e=>`${nameOf(e.seat)} (${DM.reasons[e.r][st.lang]})`).join(', '):L.dawnNone}
+ if(p.id==='mayor')log=`${nameOf(DM.mayor)} ${L.mayorIs}`;
+ if(p.id==='vote'){if(hang){v.accused=hang.seat;log=`${nameOf(hang.seat)} ${DM.reasons.vote[st.lang]}.`}else log=L.hang}
+ return {v,log};
+}
+
+function render(){
+ const L=UI[st.lang],p=PH[st.i];
+ document.documentElement.lang=st.lang;
+ $('#sub').textContent=L.sub;$('#next').textContent=L.next;$('#rot').textContent=L.rot;$('#lang').textContent=L.lang;$('#hint').textContent=L.hint;
+ $('#rot').setAttribute('aria-pressed',String(st.rot));
+ $('#tabR').textContent=L.roles;$('#tabM').textContent=L.mech;
+ $('#tabR').setAttribute('aria-selected',String(st.tab==='R'));$('#tabM').setAttribute('aria-selected',String(st.tab==='M'));
+ $('#paneR').hidden=st.tab!=='R';$('#paneM').hidden=st.tab!=='M';
+ const pd=$('#phDay');pd.textContent=(p.d?L.day:L.night)+' '+st.n;pd.className='pill'+(p.d?' day':'');
+ $('#phName').textContent=p[st.lang][0];$('#phDesc').textContent=p[st.lang][1];
+ const {v,log}=viewState();$('#log').textContent=log;
+ $('#steps').innerHTML=PH.map((q,j)=>`<li class="${q.d?'d':'n'}${j===st.i?' on':''}${ok(j,st.n)?'':' off'}">${q[st.lang][0]}</li>`).join('');
+ const teams=['all','v','w','s','x'];
+ $('#chips').innerHTML=teams.map(t=>{const c=t==='all'?'':` style="--c:${D.teams[t].c}"`,cnt=t==='all'?D.roles.length:D.roles.filter(r=>r.t===t).length;
+  return `<button class="chip" data-f="${t}" aria-pressed="${st.f===t}"${c}>${t==='all'?L.all:D.teams[t][st.lang]} · ${cnt}</button>`}).join('');
+ const hl=HL[p.id]||[];
+ $('#cardList').innerHTML=D.roles.filter(r=>st.f==='all'||r.t===st.f).sort((a,b)=>(hl.includes(b.id)?1:0)-(hl.includes(a.id)?1:0)).map(r=>
+  `<article class="card${hl.includes(r.id)?' on':''}" style="--t:${D.teams[r.t].c}"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICON[r.ic]}</svg></span><div><h3>${r[st.lang][0]}${r.src==='design'?`<span class="new">${L.neu}</span>`:''}</h3><small>${D.teams[r.t][st.lang]}</small><p>${r[st.lang][1]}</p></div></article>`).join('');
+ $('#noteR').textContent=L.noteR;
+ $('#paneM').innerHTML=`<h3 class="sec">${L.wins}</h3><ul class="list">${D.wins.map(w=>`<li style="--c:${D.teams[w.t].c}">${w[st.lang]}</li>`).join('')}</ul>
+  <h3 class="sec">${L.rules}</h3><ul class="list">${D.rules.map(r=>`<li>${r[st.lang]}</li>`).join('')}</ul><p class="note">${L.noteM}</p>`;
+ const lst=$('#cardList');if(innerWidth>900)$('#paneR').scrollTop=0;else lst.scrollLeft=0;
+ if(S){S.view(v);S.autoRotate=st.rot}
+}
+function next(){
+ let g=0;do{st.i++;if(st.i>=PH.length){st.i=0;st.n=st.n>=3?1:st.n+1}}while(!ok(st.i,st.n)&&++g<40);
+ render();
+}
+$('#next').addEventListener('click',next);
+$('#lang').addEventListener('click',()=>{st.lang=st.lang==='vi'?'en':'vi';render()});
+$('#rot').addEventListener('click',()=>{st.rot=!st.rot;render()});
+$('#tabR').addEventListener('click',()=>{st.tab='R';render()});
+$('#tabM').addEventListener('click',()=>{st.tab='M';render()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){st.f=b.dataset.f;render()}});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&!e.target.closest('input,textarea'))next()});
+
+function start(d){
+ Object.assign(st,d||{});render();
+ if(!window.THREE||!THREE.OrbitControls||!window.MSScene){$('#loading').textContent=UI[st.lang].load;return}
+ Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,1500))]).then(()=>{
+  try{S=MSScene($('#stage'),$('#c'),D);S.relabel(UI.vi.gate);render();$('#loading').remove()}
+  catch(e){$('#loading').textContent=UI[st.lang].load+' ('+e.message+')';console.error(e)}});
+}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

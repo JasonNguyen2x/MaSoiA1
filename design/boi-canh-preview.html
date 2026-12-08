@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma Sói A1</title>
+<meta name="claude:search" content="Bản dựng thử bối cảnh 3D cho game Ma Sói A1: một làng quê Việt Nam về đêm với đình làng, cây đa, lũy tre, núi đá vôi và mười người chơi ngồi quanh đống lửa. Người xem xoay camera, chuyển lượt đêm và ngày, xem thẻ vai trò song ngữ Việt và Anh. Giống một diorama game werewolf / social deduction low-poly.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Lexend:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a folk-tale party game, warm and a little eerie
+   IDEA a lantern-lit Vietnamese village courtyard, like the diorama on a board-game box
+   PICTURE full-bleed live 3D village: đình làng, cây đa, lũy tre, núi đá vôi, ten players round a fire
+   COLOUR night indigo #0b1526, lantern red #e0473a, fire gold #ffb547, jade #3fb58f
+   TYPE Lexend 800 display + Be Vietnam Pro text (full Vietnamese diacritics)
+   LAYOUT scene fills the screen; title top-left, roles column right, turn panel bottom-left; phone: scene on top, panels below */
+:root{color-scheme:dark;--bg:#0b1526;--ink:#f3ecdf;--mute:#b8b2a7;--panel:rgba(10,19,35,.82);--line:rgba(243,236,223,.14);--red:#e0473a;--gold:#ffb547;--jade:#3fb58f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Lexend,'Be Vietnam Pro',sans-serif;margin:0;line-height:1.08;letter-spacing:-.02em}
+#stage{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 20%,#1b2b48,#0b1526)}
+#c{display:block;width:100%;height:100%;outline:none;touch-action:none}
+.brand{position:absolute;top:20px;left:24px;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.brand h1{font-size:clamp(34px,4.4vw,52px);font-weight:800;display:flex;align-items:center;gap:12px}
+.a1{font-size:.56em;background:var(--red);color:#fff4e0;padding:.12em .42em .16em;border-radius:.4em;text-shadow:none;box-shadow:0 0 0 3px rgba(255,181,71,.55)}
+.brand p{margin:6px 0 0;color:#e8e0d2;font-weight:600}
+.tools{position:absolute;top:22px;right:304px;display:flex;gap:8px}
+.btn{font:600 15px/1 'Be Vietnam Pro',sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer;backdrop-filter:blur(8px)}
+.btn:hover{border-color:rgba(255,181,71,.6)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn[aria-pressed=true]{background:rgba(255,181,71,.18);border-color:var(--gold)}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;padding:0 26px;font-size:16px}
+.btn.main:hover{background:#ef5a4c}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(10px)}
+.hud{position:fixed;left:16px;bottom:16px;width:min(580px,calc(100% - 320px));padding:18px 20px}
+.ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{font:600 13px/1 'Be Vietnam Pro',sans-serif;padding:7px 12px;border-radius:999px;background:#1d2f52;color:#cfe0ff;white-space:nowrap}
+.pill.day{background:#f4d58a;color:#3a2a08}
+.ph h2{font-size:26px;font-weight:800}
+#phDesc{margin:8px 0 12px;color:#ddd6ca;font-size:16px}
+#steps{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+#steps li{font-size:13px;padding:5px 10px 5px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#steps li::before{content:"";width:8px;height:8px;border-radius:50%;background:#8fa8ff}
+#steps li.d::before{background:var(--gold)}
+#steps li.on{color:#fff;border-color:var(--gold);background:rgba(255,181,71,.16)}
+#steps li.off{opacity:.38;text-decoration:line-through}
+.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#hint{color:var(--mute);font-size:13px}
+.cards{position:fixed;top:16px;right:16px;bottom:16px;width:272px;padding:16px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.cards h2{font-size:20px;padding:2px 4px 4px}
+#cardList{display:flex;flex-direction:column;gap:8px}
+.card{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);transition:border-color .3s,background .3s,transform .3s}
+.card.on{border-color:var(--t);background:color-mix(in srgb,var(--t) 16%,transparent);transform:translateX(-4px)}
+.ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--t) 22%,#0b1526);color:var(--t);border:2px solid var(--t)}
+.ic svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font-size:16px;font-weight:600}
+.card small{display:block;color:var(--t);font-weight:600;font-size:13px;margin-top:2px}
+.card p{margin:4px 0 0;font-size:13px;color:#d6cfc3;line-height:1.45}
+.note{margin:4px 4px 0;font-size:13px;color:var(--mute)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font:600 18px 'Be Vietnam Pro',sans-serif;color:var(--mute);pointer-events:none}
+@media(max-width:900px){
+html,body{height:auto;overflow:auto}
+#stage{position:relative;height:min(62svh,560px)}
+.tools{right:12px;top:auto;bottom:12px}
+.brand{top:14px;left:16px}
+.hud,.cards{position:static;width:auto;margin:12px 16px}
+.cards{overflow:visible}
+#cardList{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.card{flex:0 0 min(250px,78vw);scroll-snap-align:start}
+.card.on{transform:none}
+}
+@media(max-width:600px){.ph h2{font-size:22px}.hud{padding:14px}.brand p{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" aria-label="Làng Gốc Đa về đêm: đình làng, cây đa, lũy tre và mười người chơi quanh đống lửa" tabindex="0"></canvas>
+  <p id="loading">Đang dựng làng…</p>
+  <header class="brand"><h1>Ma Sói <span class="a1">A1</span></h1><p id="sub">Làng Gốc Đa · dựng thử bối cảnh</p></header>
+  <div class="tools"><button class="btn" id="rot" aria-pressed="true">Tự xoay</button><button class="btn" id="lang" aria-label="Đổi ngôn ngữ">EN</button></div>
+</div>
+<section class="hud panel" aria-live="polite">
+  <div class="ph"><span class="pill" id="phDay">Đêm 1</span><h2 id="phName">Bầy Sói săn mồi</h2></div>
+  <p id="phDesc">Các Sói mở mắt và thống nhất một nạn nhân.</p>
+  <ol id="steps"></ol>
+  <div class="row"><button class="btn main" id="next">Lượt tiếp</button><span id="hint">Kéo để xoay · cuộn để phóng to</span></div>
+</section>
+<aside class="cards panel"><h2 id="rolesH">Vai trò</h2><div id="cardList"></div><p class="note" id="note"></p></aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const UI={
+ vi:{sub:'Làng Gốc Đa · dựng thử bối cảnh',next:'Lượt tiếp',rot:'Tự xoay',night:'Đêm',day:'Ngày',roles:'Vai trò',hint:'Kéo để xoay · cuộn để phóng to',lang:'EN',
+  team:{v:'Phe Làng',w:'Phe Sói',s:'Độc lập'},only1:'chỉ đêm 1',
+  note:'Bản dựng thử: khối low-poly giữ chỗ cho model và texture hoàn chỉnh sẽ làm trong Unity. Tên người chơi là ví dụ.',gate:'LÀNG GỐC ĐA',load:'Không tải được thư viện 3D. Hãy tải lại trang.'},
+ en:{sub:'Banyan Village · setting preview',next:'Next turn',rot:'Orbit',night:'Night',day:'Day',roles:'Roles',hint:'Drag to orbit · scroll to zoom',lang:'VI',
+  team:{v:'Village',w:'Werewolves',s:'Solo'},only1:'night 1 only',
+  note:'Preview build: low-poly placeholders for the finished Unity models and textures. Player names are examples.',gate:'LÀNG GỐC ĐA',load:'Could not load the 3D library. Please reload.'}
+};
+const R=[
+ {id:'dan',t:'v',vi:['Dân Làng','Không có năng lực đêm. Thảo luận và bỏ phiếu để tìm ra Sói.'],en:['Villager','No night power. Talk and vote to find the wolves.']},
+ {id:'soi',t:'w',vi:['Ma Sói','Mỗi đêm cùng bầy chọn một người để cắn.'],en:['Werewolf','Each night the pack picks one victim.']},
+ {id:'tien',t:'v',vi:['Tiên Tri','Mỗi đêm xem vai trò thật của một người.'],en:['Seer','Each night, learn one player’s true role.']},
+ {id:'bao',t:'v',vi:['Bảo Vệ','Che chở một người khỏi Sói, không chọn ai hai đêm liền.'],en:['Guardian','Shields one player from wolves, never twice in a row.']},
+ {id:'phu',t:'v',vi:['Phù Thủy','Một bình cứu và một bình độc cho cả ván.'],en:['Witch','One healing and one poison potion per game.']},
+ {id:'tho',t:'v',vi:['Thợ Săn','Khi gục ngã, bắn mang theo một người.'],en:['Hunter','When killed, takes one player down too.']},
+ {id:'ngl',t:'v',vi:['Nguyệt Lão','Đêm đầu se duyên hai người: một người chết, người kia theo.'],en:['Matchmaker','Night one: ties two lovers who live and die together.']},
+ {id:'sdd',t:'s',vi:['Sói Đơn Độc','Săn cùng bầy nhưng chỉ thắng khi là người sống sót cuối cùng.'],en:['Lone Wolf','Hunts with the pack, wins only as the last one standing.']}
+];
+const ICON={
+ dan:'<path d="M6 26 24 10l18 16Z"/><circle cx="24" cy="33" r="7"/>',
+ soi:'<path d="M10 8l6 12h16l6-12M16 20l-4 10 12 12 12-12-4-10"/><path d="M19 28h2M27 28h2"/>',
+ tien:'<path d="M4 24c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S10 33 4 24Z"/><circle cx="24" cy="24" r="6"/>',
+ bao:'<path d="M24 5 40 11v12c0 10-7 17-16 20C15 40 8 33 8 23V11Z"/><path d="m17 24 5 5 9-10"/>',
+ phu:'<path d="M19 6h10M20 6v10L10 36a5 5 0 0 0 4 7h20a5 5 0 0 0 4-7L28 16V6"/><path d="M14 30h20"/>',
+ tho:'<path d="M8 40 38 10M28 10h10v10"/><path d="M8 32v8h8"/>',
+ ngl:'<circle cx="17" cy="24" r="9"/><circle cx="31" cy="24" r="9"/>',
+ sdd:'<path d="M30 6a18 18 0 1 0 12 26A15 15 0 0 1 30 6Z"/>'
+};
+const P=[
+ {d:0,role:'ngl',only1:1,vi:['Nguyệt Lão se duyên','Chọn hai người sẽ gắn số phận với nhau.'],en:['The Matchmaker ties fate','Pick two players whose lives are bound.']},
+ {d:0,role:'tien',vi:['Tiên Tri mở mắt','Chọn một người để xem vai trò thật.'],en:['The Seer wakes','Pick a player and see their true role.']},
+ {d:0,role:'bao',vi:['Bảo Vệ canh gác','Chọn một người để che chở đêm nay.'],en:['The Guardian keeps watch','Pick one player to protect tonight.']},
+ {d:0,role:'soi',vi:['Bầy Sói săn mồi','Các Sói mở mắt và thống nhất một nạn nhân.'],en:['The pack hunts','The wolves wake and agree on a victim.']},
+ {d:0,role:'phu',vi:['Phù Thủy pha thuốc','Cứu nạn nhân, đầu độc một người, hoặc bỏ qua.'],en:['The Witch brews','Save the victim, poison someone, or pass.']},
+ {d:1,role:'',vi:['Bình minh','Cả làng thức dậy và biết ai đã gục ngã.'],en:['Dawn','The village wakes to learn who fell.']},
+ {d:1,role:'dan',vi:['Bàn bạc dưới gốc đa','Mọi người tranh luận, buộc tội và tự bào chữa.'],en:['Debate under the banyan','Everyone argues, accuses and defends.']},
+ {d:1,role:'dan',vi:['Bỏ phiếu','Người nhiều phiếu nhất bị đưa ra khỏi làng.'],en:['The vote','The most-voted player is cast out.']}
+];
+const TEAM={v:'var(--jade)',w:'var(--red)',s:'var(--gold)'};
+const VICT=[5,1,9],ACC=[3,8,0],ACT={ngl:[4],tien:[0],bao:[6],soi:[2,7],phu:[8]};
+let st={i:3,n:1,lang:'vi',rot:true};
+let scene3=null;
+
+function renderUI(){
+ const L=UI[st.lang],p=P[st.i];
+ document.documentElement.lang=st.lang;
+ $('#sub').textContent=L.sub;$('#next').textContent=L.next;$('#rot').textContent=L.rot;$('#lang').textContent=L.lang;
+ $('#rot').setAttribute('aria-pressed',String(st.rot));$('#hint').textContent=L.hint;$('#note').textContent=L.note;$('#rolesH').textContent=L.roles;
+ const pd=$('#phDay');pd.textContent=(p.d?L.day:L.night)+' '+st.n;pd.className='pill'+(p.d?' day':'');
+ $('#phName').textContent=p[st.lang][0];$('#phDesc').textContent=p[st.lang][1];
+ $('#steps').innerHTML=P.map((q,j)=>`<li class="${q.d?'d':'n'}${j===st.i?' on':''}${q.only1&&st.n>1?' off':''}" title="${q.only1?L.only1:''}">${q[st.lang][0]}</li>`).join('');
+ const on=p.d?(p.role==='dan'?'dan':''):p.role;
+ $('#cardList').innerHTML=R.map(r=>`<article class="card${r.id===on||(p.role==='soi'&&r.id==='sdd')?' on':''}" style="--t:${TEAM[r.t]}"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true">${ICON[r.id]}</svg></span><div><h3>${r[st.lang][0]}</h3><small>${L.team[r.t]}</small><p>${r[st.lang][1]}</p></div></article>`).join('');
+ const act=document.querySelector('.card.on');
+ if(act&&innerWidth>900)act.scrollIntoView({block:'nearest'});
+ if(scene3)scene3.phase();
+}
+function next(){
+ st.i++;if(st.i>=P.length){st.i=0;st.n=st.n>=3?1:st.n+1}
+ if(P[st.i].only1&&st.n>1)st.i++;
+ renderUI();
+}
+$('#next').addEventListener('click',next);
+$('#lang').addEventListener('click',()=>{st.lang=st.lang==='vi'?'en':'vi';renderUI();if(scene3)scene3.relabel()});
+$('#rot').addEventListener('click',()=>{st.rot=!st.rot;renderUI()});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&!e.target.closest('input'))next()});
+
+function build(){
+ const T=THREE,stage=$('#stage'),cv=$('#c');
+ const C=h=>new T.Color(h).convertSRGBToLinear();
+ let seed=20261208;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const renderer=new T.WebGLRenderer({canvas:cv,antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ const scene=new T.Scene();
+ const cam=new T.PerspectiveCamera(42,1,.1,700);cam.position.set(15,9.5,19);
+ const ctl=new T.OrbitControls(cam,cv);ctl.target.set(0,1.4,-2);ctl.enableDamping=true;ctl.minDistance=7;ctl.maxDistance=48;ctl.maxPolarAngle=1.45;ctl.autoRotateSpeed=.35;ctl.enablePan=false;
+ const mat=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:C(c),roughness:.9,flatShading:true},o));
+ const add=(geo,m,x=0,y=0,z=0,par=scene)=>{const me=new T.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;par.add(me);return me};
+ const hip=(top)=>{const g=new T.CylinderGeometry(top,1,1,4,1);g.rotateY(Math.PI/4);return g};
+ const glows=[];
+ const canvasTex=(txt,w,h,fs,bg,fg)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),r=h/2-4;
+  x.fillStyle=bg;x.beginPath();x.moveTo(4+r,4);x.arcTo(w-4,4,w-4,h-4,r);x.arcTo(w-4,h-4,4,h-4,r);x.arcTo(4,h-4,4,4,r);x.arcTo(4,4,w-4,4,r);x.fill();
+  x.fillStyle=fg;x.font=`600 ${fs}px "Be Vietnam Pro",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,h/2+2);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t};
+
+ /* sky, stars, moon, sun */
+ const NT=C('#040a18'),NB=C('#1f3150'),DT=C('#3a7cc2'),DB=C('#d4e6e8');
+ const skyU={top:{value:NT.clone()},bot:{value:NB.clone()}};
+ const sky=new T.Mesh(new T.SphereGeometry(450,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:skyU,
+  vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 top;uniform vec3 bot;varying vec3 p;void main(){float h=clamp(p.y*1.7+.06,0.,1.);gl_FragColor=linearToOutputTexel(vec4(mix(bot,top,pow(h,.75)),1.));}'}));
+ sky.renderOrder=-1;scene.add(sky);
+ scene.fog=new T.Fog(NB.clone(),48,200);
+ const sp=[];for(let i=0;i<800;i++){const u=rnd()*6.283,v=.08+rnd()*.9,r=380;sp.push(Math.cos(u)*Math.cos(v)*r,Math.sin(v)*r,Math.sin(u)*Math.cos(v)*r)}
+ const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(sp,3));
+ const stars=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:1.7,sizeAttenuation:false,transparent:true,fog:false,depthWrite:false}));scene.add(stars);
+ const haloTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new T.CanvasTexture(c)})();
+ const body=(pos,col,r,hs)=>{const m=new T.Mesh(new T.SphereGeometry(r,24,16),new T.MeshBasicMaterial({color:C(col),fog:false,transparent:true}));m.position.copy(pos);scene.add(m);
+  const h=new T.Sprite(new T.SpriteMaterial({map:haloTex,color:C(col),fog:false,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));h.scale.set(hs,hs,1);h.position.copy(pos);scene.add(h);return[m,h]};
+ const moonP=new T.Vector3(-150,140,-260),sunP=new T.Vector3(190,230,-150);
+ const moon=body(moonP,'#f2efd8',12,90),sun=body(sunP,'#fff1c4',14,160);
+
+ /* lights */
+ const hemi=new T.HemisphereLight(C('#3b5a8f'),C('#14191e'),.55);scene.add(hemi);
+ const dir=new T.DirectionalLight(0xffffff,.6);dir.castShadow=true;dir.shadow.mapSize.set(2048,2048);
+ Object.assign(dir.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:260});dir.shadow.bias=-.0006;scene.add(dir);
+ const fire=new T.PointLight(C('#ff8a3a'),2.4,26,2);fire.position.set(0,1.6,0);scene.add(fire);
+
+ /* land, water, paddies, karst */
+ const water=add(new T.CircleGeometry(260,64),mat('#1c3a45',{roughness:.12,metalness:.45,flatShading:false}),0,-.05,0);water.rotation.x=-Math.PI/2;water.castShadow=false;
+ const dike=mat('#3b5a33');
+ for(let r=34;r<110;r+=10){const d=add(new T.RingGeometry(r,r+.6,72),dike,0,-.02,0);d.rotation.x=-Math.PI/2;d.castShadow=false}
+ for(let i=0;i<16;i++){const a=i/16*6.283,b=add(new T.BoxGeometry(80,.06,.6),dike,Math.cos(a)*70,-.02,Math.sin(a)*70);b.rotation.y=-a;b.castShadow=false}
+ add(new T.CylinderGeometry(27,28.5,.5,48),mat('#355f39'),0,-.24,0);
+ const dirt=mat('#a88358');
+ const yard=add(new T.CircleGeometry(8.6,48),dirt,0,.02,0);yard.rotation.x=-Math.PI/2;
+ add(new T.BoxGeometry(15.5,.04,2.6),dirt,-16.3,.02,0);add(new T.BoxGeometry(3,.04,3),dirt,0,.02,-9.8);
+ const kM=mat('#2a3f4e');
+ for(let i=0;i<24;i++){const a=i/24*6.283+rnd()*.2,r=110+rnd()*70,h=24+rnd()*40,w=7+rnd()*9,g=new T.Group();g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);g.rotation.y=rnd()*3;scene.add(g);
+  const k1=add(new T.CylinderGeometry(w*.55,w,h,7),kM,0,h/2,0,g),k2=add(new T.SphereGeometry(w*.56,7,5),kM,0,h,0,g);k1.castShadow=k2.castShadow=false}
+
+ /* bamboo hedge (instanced) */
+ const bN=340,stalk=new T.InstancedMesh(new T.CylinderGeometry(.07,.09,1,5),mat('#ffffff'),bN),leaf=new T.InstancedMesh(new T.ConeGeometry(.9,2.4,6),mat('#ffffff'),bN);
+ const o=new T.Object3D(),GR=['#2e6a33','#3a7a37','#27592d','#4b8a3d'];let bi=0;
+ while(bi<bN){const a=rnd()*6.283;if(Math.abs(a-Math.PI)<.2)continue;
+  const r=22.5+rnd()*3.5,h=5+rnd()*5,x=Math.cos(a)*r,z=Math.sin(a)*r,lx=(rnd()-.5)*.22,lz=(rnd()-.5)*.22;
+  o.position.set(x,h/2,z);o.rotation.set(lx,0,lz);o.scale.set(1,h,1);o.updateMatrix();stalk.setMatrixAt(bi,o.matrix);stalk.setColorAt(bi,C(rnd()<.5?'#7f9c3e':'#93a94a'));
+  const s=.8+rnd()*.8;o.position.set(x-lz*h*.5,h-.2,z+lx*h*.5);o.rotation.set(lx*2,rnd()*3,lz*2);o.scale.set(s,s*(1+rnd()*.5),s);o.updateMatrix();leaf.setMatrixAt(bi,o.matrix);leaf.setColorAt(bi,C(GR[bi%4]));bi++}
+ stalk.castShadow=leaf.castShadow=true;scene.add(stalk,leaf);
+
+ /* lanterns */
+ const lantern=(x,y,z,col,par=scene,s=1)=>{const m=new T.MeshStandardMaterial({color:C(col),emissive:C(col),emissiveIntensity:2,roughness:.6});const l=add(new T.SphereGeometry(.3*s,12,10),m,x,y,z,par);l.scale.y=1.25;l.castShadow=false;glows.push({m,n:2.2,d:.25});return l};
+
+ /* đình làng */
+ const dinh=new T.Group();dinh.position.set(0,0,-14.5);scene.add(dinh);
+ const stone=mat('#7d7468'),roofM=mat('#6e3426',{roughness:.8}),pil=mat('#7a2a1c',{flatShading:false,roughness:.6});
+ add(new T.BoxGeometry(14,.7,8.4),stone,0,.35,0,dinh);add(new T.BoxGeometry(4,.35,1.4),stone,0,.17,4.7,dinh);
+ for(const x of[-5.4,-2.7,0,2.7,5.4])for(const z of[-3,3])add(new T.CylinderGeometry(.2,.22,3.2,10),pil,x,2.3,z,dinh);
+ add(new T.BoxGeometry(12,3.2,.3),mat('#5b2a1e'),0,2.3,-2.6,dinh);
+ const wallGlow=new T.MeshStandardMaterial({color:C('#3a1a10'),emissive:C('#ffb05a'),emissiveIntensity:1.4});glows.push({m:wallGlow,n:1.4,d:.15});
+ add(new T.PlaneGeometry(10,2.6),wallGlow,0,2.2,-2.44,dinh);
+ add(new T.BoxGeometry(3,1.2,1),mat('#8c2a1c'),0,1.3,-1.9,dinh);
+ const rf=add(hip(.35),roofM,0,4.9,0,dinh);rf.scale.set(15.5/1.414,2.6,10/1.414);
+ add(new T.BoxGeometry(11,.35,.45),roofM,0,6.25,0,dinh);
+ const tube=(a,b,c,r,par,m=roofM)=>add(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(...a),new T.Vector3(...b),new T.Vector3(...c)),12,r,6),m,0,0,0,par);
+ for(const sx of[-1,1])for(const sz of[-1,1])tube([sx*7.1,3.7,sz*4.6],[sx*8.3,3.6,sz*5.4],[sx*8.5,4.8,sz*5.8],.16,dinh);
+ for(const sx of[-1,1])tube([sx*5.3,6.3,0],[sx*6.4,6.4,0],[sx*6.1,7.4,0],.18,dinh);
+ add(new T.SphereGeometry(.38,14,10),mat('#d9a441',{metalness:.6,roughness:.35,flatShading:false}),0,6.8,0,dinh);
+ for(const x of[-5.4,-2.7,2.7,5.4])lantern(x,3.2,3.3,'#e0473a',dinh);
+ const dl=new T.PointLight(C('#ff7a4a'),1.2,14,2);dl.position.set(0,3,4);dinh.add(dl);
+
+ /* cây đa + miếu */
+ const ban=new T.Group();ban.position.set(12,0,-6);scene.add(ban);
+ const bark=mat('#4b3a2b');
+ add(new T.CylinderGeometry(.9,1.7,6,9),bark,0,3,0,ban);
+ for(let i=0;i<6;i++){const a=i/6*6.283+rnd(),b=add(new T.CylinderGeometry(.25,.5,4.5,6),bark,Math.cos(a)*2,6.6,Math.sin(a)*2,ban);b.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9)}
+ for(let i=0;i<28;i++){const a=rnd()*6.283,r=rnd()*5,s=1.5+rnd()*1.4;add(new T.IcosahedronGeometry(s,1),mat(GR[i%4]),Math.cos(a)*r,7.8+rnd()*2.4-r*.25,Math.sin(a)*r,ban)}
+ for(let i=0;i<18;i++){const a=rnd()*6.283,r=1.9+rnd()*3.2,h=5.5+rnd()*1.5;add(new T.CylinderGeometry(.05,.09,h,4),bark,Math.cos(a)*r,h/2,Math.sin(a)*r,ban)}
+ const mieu=new T.Group();mieu.position.set(-2.6,0,2.4);ban.add(mieu);mieu.lookAt(0,0,0);mieu.rotation.y+=Math.PI;
+ add(new T.BoxGeometry(1,1,.8),mat('#8c2a1c'),0,.5,0,mieu);const mr=add(hip(.1),roofM,0,1.25,0,mieu);mr.scale.set(1.5/1.414,.5,1.2/1.414);
+ const inc=new T.MeshStandardMaterial({color:C('#ff6a2a'),emissive:C('#ff6a2a'),emissiveIntensity:3});glows.push({m:inc,n:3,d:1});add(new T.SphereGeometry(.07,6,4),inc,0,1.05,.45,mieu);
+ lantern(-2.4,4.4,1.2,'#ffb547',ban);lantern(1.6,4.8,-2.4,'#e0473a',ban);
+
+ /* cổng làng */
+ const gate=new T.Group();gate.position.set(-24.5,0,0);gate.lookAt(0,0,0);scene.add(gate);
+ const lime=mat('#d6ccb4');
+ for(const x of[-2.2,2.2])add(new T.BoxGeometry(.9,4.6,.9),lime,x,2.3,0,gate);
+ add(new T.BoxGeometry(5.4,1.1,1.1),lime,0,4.6,0,gate);
+ const gr=add(hip(.2),roofM,0,5.65,0,gate);gr.scale.set(6.6/1.414,1,2/1.414);
+ for(const sx of[-1,1])tube([sx*3,5.15,0],[sx*3.6,5.1,0],[sx*3.7,5.8,0],.12,gate);
+ const plaqueM=new T.MeshBasicMaterial({map:canvasTex(UI.vi.gate,512,110,54,'#8c2a1c','#ffd27a')});
+ add(new T.PlaneGeometry(3.8,.82),plaqueM,0,4.6,.56,gate).castShadow=false;
+ lantern(-2.2,3.6,.75,'#e0473a',gate);lantern(2.2,3.6,.75,'#e0473a',gate);
+
+ /* nhà tranh + đống rơm */
+ const winM=new T.MeshStandardMaterial({color:C('#3a2a1a'),emissive:C('#ffb35a'),emissiveIntensity:1.6});glows.push({m:winM,n:1.6,d:.05});
+ const wallM=mat('#c4a77a'),thatch=mat('#a07c3c'),door=mat('#3b2a1c');
+ for(const [a,r] of [[.6,17],[1.35,17.5],[2.05,16.5],[2.65,17.5],[3.8,17]]){const g=new T.Group();g.position.set(Math.cos(a)*r,0,Math.sin(a)*r);g.lookAt(0,0,0);scene.add(g);
+  add(new T.BoxGeometry(4,2.1,3),wallM,0,1.05,0,g);const m=add(hip(.05),thatch,0,2.9,0,g);m.scale.set(5.4/1.414,1.7,4.3/1.414);
+  add(new T.BoxGeometry(.9,1.5,.08),door,0,.75,1.52,g);for(const x of[-1.3,1.3])add(new T.BoxGeometry(.62,.5,.06),winM,x,1.3,1.53,g).castShadow=false}
+ const hay=mat('#c9a24a');
+ for(const [a,r] of [[.95,20.5],[2.35,20],[3.45,19.5],[.2,20]]){const x=Math.cos(a)*r,z=Math.sin(a)*r;add(new T.CylinderGeometry(1,1.1,1.4,9),hay,x,.7,z);add(new T.ConeGeometry(1.15,1.4,9),hay,x,2.1,z);add(new T.CylinderGeometry(.06,.06,.8,4),door,x,3.1,z)}
+
+ /* lantern strings around the yard */
+ const poleA=[0,1,2,3,4,5].map(i=>i/6*6.283+.26),pole=mat('#5a3d28'),cord=mat('#2a2018');
+ poleA.forEach((a,i)=>{add(new T.CylinderGeometry(.07,.09,3.6,6),pole,Math.cos(a)*9.2,1.8,Math.sin(a)*9.2);
+  const b=poleA[(i+1)%6],A=new T.Vector3(Math.cos(a)*9.2,3.5,Math.sin(a)*9.2),B=new T.Vector3(Math.cos(b)*9.2,3.5,Math.sin(b)*9.2),M=A.clone().lerp(B,.5);M.y=2.5;
+  const cv2=new T.QuadraticBezierCurve3(A,M,B);add(new T.TubeGeometry(cv2,16,.015,4),cord).castShadow=false;
+  for(let j=1;j<5;j++){const q=cv2.getPoint(j/5);lantern(q.x,q.y-.26,q.z,j%2?'#e0473a':'#ffb547',scene,.7)}});
+
+ /* campfire */
+ for(let i=0;i<10;i++){const a=i/10*6.283;add(new T.DodecahedronGeometry(.32,0),mat('#6d6a66'),Math.cos(a)*1.2,.15,Math.sin(a)*1.2)}
+ for(let i=0;i<3;i++){const l=add(new T.CylinderGeometry(.13,.15,1.9,7),mat('#4a3020'),0,.45,0);l.rotation.set(Math.PI/2-.4,i*2.1,0,'YXZ')}
+ const flames=[['#ff6a1f',1],['#ffb547',.7],['#fff2b0',.42]].map(([c,s])=>{const f=new T.Mesh(new T.ConeGeometry(.55*s,1.9*s,8,1,true),new T.MeshBasicMaterial({color:C(c),transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));f.position.y=.95*s+.25;f.userData.s=s;scene.add(f);return f});
+ const sN=70,spk=new Float32Array(sN*3),sv=[];for(let i=0;i<sN;i++){spk[i*3+1]=.6+rnd()*4;sv.push(.6+rnd()*1.3)}
+ const sG=new T.BufferGeometry();sG.setAttribute('position',new T.BufferAttribute(spk,3));
+ const sparks=new T.Points(sG,new T.PointsMaterial({color:C('#ffc070'),size:.09,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));scene.add(sparks);
+ const fN=60,ff=new Float32Array(fN*3),fb=[];for(let i=0;i<fN;i++){const a=rnd()*6.283,r=11+rnd()*11;fb.push([Math.cos(a)*r,.6+rnd()*2.4,Math.sin(a)*r,rnd()*6])}
+ const fG=new T.BufferGeometry();fG.setAttribute('position',new T.BufferAttribute(ff,3));
+ const flies=new T.Points(fG,new T.PointsMaterial({color:C('#d8ff7a'),size:.14,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));scene.add(flies);
+
+ /* players */
+ const NAMES=['An','Bình','Chi','Dũng','Hà','Khoa','Lan','Minh','Nga','Tú'];
+ const SHIRT=['#3f6fb0','#c0563a','#4b8f6a','#d1a03f','#2f8a9a','#b8495e','#6b7f3a','#e07a3a','#5a6fa8','#9a6a3a'],SKIN=['#e0b08a','#c99470','#b07a58'];
+ const seats=NAMES.map((nm,i)=>{const a=i/10*6.283+.31,g=new T.Group();g.position.set(Math.cos(a)*4.4,0,Math.sin(a)*4.4);g.lookAt(0,0,0);scene.add(g);
+  add(new T.BoxGeometry(1.3,.04,1.3),mat('#b8995a'),0,.03,0,g);
+  const b=new T.Group();g.add(b);
+  add(new T.CylinderGeometry(.62,.66,.28,12),mat('#2f3540'),0,.18,0,b);
+  add(new T.CylinderGeometry(.3,.4,.85,10),mat(SHIRT[i]),0,.72,0,b);
+  add(new T.SphereGeometry(.27,16,12),mat(SKIN[i%3],{flatShading:false}),0,1.38,0,b);
+  if(i%3===0)add(new T.ConeGeometry(.56,.32,18),mat('#e3d29c'),0,1.68,0,b);
+  else add(new T.SphereGeometry(.29,14,8,0,6.283,0,1.55),mat('#1e1a17',{flatShading:false}),0,1.41,-.02,b);
+  const em=new T.MeshBasicMaterial({color:C('#ff3b2f')}),eyes=[-.09,.09].map(x=>{const e=add(new T.SphereGeometry(.045,8,6),em,x,1.41,.24,b);e.visible=false;return e});
+  const ring=new T.Mesh(new T.RingGeometry(.78,.94,40),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.07;ring.visible=false;g.add(ring);
+  const lab=new T.Sprite(new T.SpriteMaterial({map:canvasTex(nm,256,72,34,'rgba(11,21,38,.8)','#f3ecdf'),transparent:true,depthWrite:false}));lab.scale.set(1.28,.36,1);lab.position.y=2.2;g.add(lab);
+  return{b,eyes,ring,lab,dead:0,pulse:0}});
+
+ /* phase → scene */
+ let k=P[st.i].d,kT=k;
+ const phase=()=>{const p=P[st.i],n=st.n,vic=VICT[(n-1)%3],team={v:'#3fb58f',w:'#e0473a',s:'#ffb547'};
+  kT=p.d;
+  seats.forEach((s,j)=>{s.ring.visible=false;s.pulse=0;s.eyes.forEach(e=>e.visible=false);
+   s.dead=VICT.slice(0,n-1).includes(j)||(p.d&&j===vic)?1:0;s.lab.material.opacity=s.dead?.45:1});
+  const mark=(j,c,pulse)=>{const s=seats[j];s.ring.visible=true;s.ring.material.color=C(c);s.pulse=pulse?1:0};
+  if(!p.d){(ACT[p.role]||[]).forEach(j=>mark(j,team[(R.find(r=>r.id===p.role)||{t:'v'}).t]));
+   if(p.role==='soi'){[2,7].forEach(j=>seats[j].eyes.forEach(e=>e.visible=true));mark(vic,'#ff6a5a',1)}
+   if(p.role==='phu')mark(vic,'#ff6a5a',1)}
+  else if(st.i===7)mark(ACC[(n-1)%3],'#ffb547',1)};
+ const relabel=()=>{plaqueM.map=canvasTex(UI[st.lang].gate,512,110,54,'#8c2a1c','#ffd27a');plaqueM.needsUpdate=true};
+ scene3={phase,relabel};phase();
+
+ const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?58:42;cam.updateProjectionMatrix()};
+ const ro=new T.Vector3(),stageRO=new ResizeObserver(fit);stageRO.observe(stage);fit();
+ const HN=C('#3b5a8f'),HD=C('#cfe6ff'),GN=C('#14191e'),GD=C('#5a6b3a'),MC=C('#9fb4ff'),SC=C('#fff0d4');
+ let t0=performance.now();
+ const tick=now=>{const dt=Math.min(.05,(now-t0)/1000),t=now/1000;t0=now;
+  k+=(kT-k)*Math.min(1,dt*1.5);
+  skyU.top.value.copy(NT).lerp(DT,k);skyU.bot.value.copy(NB).lerp(DB,k);scene.fog.color.copy(skyU.bot.value);
+  hemi.color.copy(HN).lerp(HD,k);hemi.groundColor.copy(GN).lerp(GD,k);hemi.intensity=.5+.4*k;
+  ro.copy(moonP).lerp(sunP,k).normalize().multiplyScalar(90);dir.position.copy(ro);dir.color.copy(MC).lerp(SC,k);dir.intensity=.55+1.35*k;
+  stars.material.opacity=1-k;moon[0].material.opacity=1-k;moon[1].material.opacity=(1-k)*.9;sun[0].material.opacity=k;sun[1].material.opacity=k*.8;
+  glows.forEach(g=>g.m.emissiveIntensity=g.n+(g.d-g.n)*k);
+  const fl=1+(reduce?0:Math.sin(t*13)*.08+Math.sin(t*7.3+1)*.07);
+  fire.intensity=(2.6-1.7*k)*fl;flames.forEach((f,j)=>{f.scale.set(1,fl+(reduce?0:Math.sin(t*9+j*2)*.12),1);f.rotation.y=t*(j+1)*.6});
+  if(!reduce){for(let i=0;i<sN;i++){let y=spk[i*3+1]+sv[i]*dt;if(y>5){y=.6;spk[i*3]=(rnd()-.5)*.6;spk[i*3+2]=(rnd()-.5)*.6}spk[i*3+1]=y;spk[i*3]+=Math.sin(t*2+i)*dt*.25}sG.attributes.position.needsUpdate=true}
+  sparks.material.opacity=.9-.5*k;
+  fb.forEach((f,i)=>{ff[i*3]=f[0]+Math.sin(t*.4+f[3])*.8;ff[i*3+1]=f[1]+Math.sin(t*.9+f[3]*2)*.4;ff[i*3+2]=f[2]+Math.cos(t*.5+f[3])*.8});fG.attributes.position.needsUpdate=true;
+  flies.material.opacity=(1-k)*(.55+.45*Math.sin(t*3));
+  seats.forEach(s=>{const tr=s.dead?-1.35:0;s.b.rotation.x+=(tr-s.b.rotation.x)*Math.min(1,dt*3);s.b.position.y=s.dead?.25*Math.min(1,-s.b.rotation.x):0;
+   if(s.ring.visible)s.ring.material.opacity=s.pulse?.55+.4*Math.sin(t*5):.9});
+  ctl.autoRotate=st.rot&&!reduce;ctl.update();renderer.render(scene,cam);requestAnimationFrame(tick)};
+ requestAnimationFrame(t=>{$('#loading').remove();tick(t)});
+}
+
+function start(d){
+ Object.assign(st,d||{});renderUI();
+ if(!window.THREE||!THREE.OrbitControls){$('#loading').textContent=UI[st.lang].load;return}
+ Promise.race([document.fonts?document.fonts.ready:Promise.resolve(),new Promise(r=>setTimeout(r,1500))]).then(()=>{try{build()}catch(e){$('#loading').textContent=UI[st.lang].load;console.error(e)}});
+}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

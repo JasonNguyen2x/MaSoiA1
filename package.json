@@ -1,0 +1,13 @@
+{
+  "name": "ma-soi-a1",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ma Sói A1 — game Ma Sói nhiều người chơi trên trình duyệt",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

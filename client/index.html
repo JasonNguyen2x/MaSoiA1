@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma Sói A1</title>
+<meta name="description" content="Ma Sói A1 — game Ma Sói nhiều người chơi trên trình duyệt, bối cảnh làng quê Việt Nam.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Lexend:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="client/style.css">
+</head>
+<body>
+<div id="stage"><canvas id="c" aria-label="Làng Gốc Đa: người chơi ngồi quanh đống lửa" tabindex="0"></canvas></div>
+
+<!-- night veil: covers everything for players who are asleep -->
+<div id="veil" aria-hidden="true"><div class="zz"><div class="moonic"></div><h2 id="veilT">Bạn đang ngủ</h2><p id="veilS"></p></div></div>
+
+<header id="top">
+  <div class="brand"><h1>Ma Sói <span class="a1">A1</span></h1></div>
+  <div id="phase" hidden><span class="pill" id="phPill">Đêm 1</span><strong id="phName"></strong><span id="timer" class="timer"></span></div>
+  <div class="tools">
+    <button class="btn icon" id="micBtn" aria-pressed="false" hidden title="Mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">Mic tắt</span></button>
+    <button class="btn" id="sndBtn" aria-pressed="true">Âm thanh: Bật</button>
+    <button class="btn" id="musBtn" aria-pressed="true">Nhạc: Bật</button>
+    <button class="btn" id="skipBtn" hidden>Bỏ qua lượt</button>
+    <button class="btn" id="langBtn">EN</button>
+    <button class="btn" id="gfxBtn" title="Đồ họa">Đồ họa: Cao</button>
+    <button class="btn" id="leaveBtn" hidden>Rời phòng</button>
+  </div>
+</header>
+
+<main id="home" class="sheet panel">
+  <h2 id="hT">Vào làng</h2>
+  <label for="nameIn" id="nameL">Tên của bạn</label>
+  <input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Ví dụ: Long">
+  <button class="btn main wide" id="createBtn">Tạo phòng mới</button>
+  <div class="or" id="orT">hoặc vào phòng của bạn bè</div>
+  <div class="joinrow"><input id="codeIn" maxlength="4" placeholder="MÃ" autocapitalize="characters" aria-label="Mã phòng"><button class="btn" id="joinBtn">Vào phòng</button></div>
+  <p class="err" id="homeErr" role="alert"></p>
+</main>
+
+<main id="lobby" class="sheet panel wide" hidden>
+  <div class="lhead"><div><span class="lab" id="codeL">Mã phòng</span><div class="code" id="codeV">----</div></div><button class="btn" id="copyBtn">Sao chép link mời</button></div>
+  <div class="lgrid">
+    <section><h3 id="plT">Người chơi</h3><ul id="lobbyPlayers" class="plist"></ul><button class="btn" id="botBtn" hidden>+ Thêm bot</button></section>
+    <section><div class="rowh"><h3 id="compT">Đội hình</h3><span id="compCount" class="count"></span></div>
+      <div id="comp"></div>
+      <div class="timers" id="timers"></div>
+      <button class="btn" id="autoBtn" hidden>Tự chia theo số người</button>
+    </section>
+  </div>
+  <div class="lfoot"><p class="err" id="lobbyErr" role="alert"></p><p id="waitHost" class="muted"></p><button class="btn main" id="startBtn" hidden>Bắt đầu ván</button></div>
+</main>
+
+<aside id="side" class="panel" hidden><h3 id="sideT">Dân làng</h3><ul id="gPlayers" class="plist"></ul></aside>
+<aside id="feed" class="panel" hidden>
+  <div class="tabs"><button class="tab" id="tabLog" aria-selected="true">Diễn biến</button><button class="tab" id="tabChat" aria-selected="false">Trò chuyện</button></div>
+  <ol id="logList" class="log"></ol>
+  <div id="chatBox" hidden><ol id="chatList" class="log"></ol><form id="chatForm"><input id="chatIn" maxlength="300" placeholder="Nhắn gì đó…" aria-label="Tin nhắn"><button class="btn" id="sendBtn">Gửi</button></form></div>
+</aside>
+<section id="prompt" class="panel" hidden aria-live="polite"></section>
+<!-- wolf den: private night chat, only the living pack receives it (enforced by the server) -->
+<section id="den" class="panel" hidden aria-labelledby="denT">
+  <div class="denh"><span class="denic" id="denIc" aria-hidden="true"></span><div><h3 id="denT">Hang Sói</h3><p id="denS"></p></div></div>
+  <p id="denPack" class="denpack"></p>
+  <ol id="denList" class="log" aria-live="polite"></ol>
+  <form id="denForm"><input id="denIn" maxlength="300" aria-label="Tin nhắn cho bầy Sói"><button class="btn wolfbtn" id="denSend">Gửi</button></form>
+</section>
+<button id="myCard" hidden aria-label="Xem thẻ vai của bạn"></button>
+
+<div id="reveal" class="overlay" hidden><div class="flip" id="flip"><div class="face back"><div class="backart">A1</div></div><div class="face front" id="bigCard"></div></div><p id="revealHint" class="muted"></p></div>
+<div id="endScr" class="overlay" hidden><div class="panel endbox"><h2 id="endT"></h2><ul id="endList" class="plist"></ul><button class="btn main" id="againBtn" hidden>Về phòng chờ</button><p class="muted" id="endWait"></p></div></div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="client/config.js"></script>
+<script src="shared/roles.js"></script>
+<script src="client/textures.js"></script>
+<script src="client/scene.js"></script>
+<script src="client/voice.js"></script>
+<script src="client/sfx.js"></script>
+<script src="client/app.js"></script>
+</body>
+</html>

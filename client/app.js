@@ -1,0 +1,378 @@
+/* Ma Sói A1 — client: home, lobby, role cards, night veil, prompts, chat, voice, 3D scene. */
+{
+const $ = s => document.querySelector(s);
+const D = window.MS_DATA, ROLE = Object.fromEntries(D.roles.map(r => [r.id, r]));
+const store = {get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} }};
+// per-tab session (sessionStorage): a reload resumes the seat, a second tab is a second player
+const sess = {get(k, d) { try { const v = sessionStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }, del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }};
+let lang = store.get('ms_lang', 'vi');
+const low = store.get('ms_low', '0') === '1';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] == null ? '' : o[k]);
+
+const L = {
+ vi: {hT: 'Vào làng', nameL: 'Tên của bạn', namePh: 'Ví dụ: Long', create: 'Tạo phòng mới', orT: 'hoặc vào phòng của bạn bè', join: 'Vào phòng', codeL: 'Mã phòng', copy: 'Sao chép link mời', copied: 'Đã sao chép link mời',
+  plT: 'Người chơi', compT: 'Đội hình', auto: 'Tự chia theo số người', bot: '+ Thêm bot', start: 'Bắt đầu ván', waitHost: 'Đang chờ chủ phòng bắt đầu…', stepSec: 'Giây mỗi lượt đêm', debateSec: 'Giây bàn bạc', voteSec: 'Giây bỏ phiếu',
+  later: 'Chưa chơi được (đang làm): {x}.', host: 'Chủ phòng', botTag: 'Bot', you: 'Bạn', offline: 'mất kết nối', kick: 'Mời ra', mayorTag: 'Trưởng Làng', loverTag: 'Cặp đôi', readyTag: 'Sẵn sàng',
+  err: {noroom: 'Không tìm thấy phòng này.', started: 'Ván đã bắt đầu, chờ ván sau nhé.', full: 'Phòng đã đủ 12 người.', min: 'Cần ít nhất 4 người (có thể thêm bot).', count: 'Tổng số vai phải bằng số người chơi.', wolf: 'Cần ít nhất 1 Sói.', sleep: 'Bạn đang ngủ, không nói được.', night: 'Ban đêm cả làng ngủ, không được chat.', expired: 'Phiên cũ đã hết hạn.', name: 'Nhập tên trước đã.', code: 'Nhập mã phòng 4 chữ.'},
+  conn: 'Mất kết nối, đang nối lại…', mic: 'Không bật được mic. Trình duyệt chặn, hoặc trang không chạy trên HTTPS/localhost.', kicked: 'Bạn đã bị mời ra khỏi phòng.',
+  night: 'Đêm', day: 'Ngày', reveal: 'Nhận vai', end: 'Kết thúc', lobby: 'Phòng chờ',
+  step: {lovers: 'Cặp đôi', cup: 'Thần Tình Yêu', tien: 'Tiên Tri', soi: 'Bầy Sói', trang: 'Sói Trắng', bao: 'Bảo Vệ', phu: 'Phù Thủy', qua: 'Quạ Đen', dawn: 'Bình minh', mayor: 'Bầu Trưởng Làng', debate: 'Bàn bạc', vote: 'Bỏ phiếu treo cổ', verdict: 'Phán quyết', hunter: 'Thợ Săn nổ súng', successor: 'Chọn Trưởng Làng mới'},
+  asleep: 'Bạn đang ngủ', awake: '{x} đang thức…', nightN: 'Đêm {n}',
+  pr: {cup: ['Ghép đôi', 'Chọn 2 người sẽ sống chết có nhau.'], tien: ['Soi vai trò', 'Chọn một người để xem vai thật.'], soi: ['Chọn con mồi', 'Cả bầy cùng chọn, người nhiều phiếu nhất bị cắn. Có thể đổi ý tới khi hết giờ.'],
+   trang: ['Phản bầy', 'Hạ một Sói, hoặc bỏ qua.'], bao: ['Canh gác', 'Chọn người được che chắn đêm nay. Không được trùng đêm trước.'], phu: ['Pha thuốc', ''], qua: ['Đánh dấu', 'Người này mang sẵn 2 phiếu sáng mai. Có thể bỏ qua.'],
+   hunter: ['Nổ súng', 'Bạn đã gục ngã. Chọn một người mang theo.'], successor: ['Người kế nhiệm', 'Chọn Trưởng Làng mới.'], mayor: ['Bầu Trưởng Làng', 'Bấm tên để bầu, đổi ý được tới khi hết giờ.'],
+   vote: ['Treo cổ ai?', 'Phiếu Trưởng Làng tính đôi. Người bị Quạ Đen đánh dấu có sẵn 2 phiếu.'], debate: ['Bàn bạc', 'Thảo luận đi! Bấm “Sẵn sàng” nếu muốn bỏ phiếu sớm.']},
+  bitten: 'Đêm nay Sói cắn: {x}.', noBite: 'Đêm nay không ai bị cắn.', confirm: 'Xác nhận', skip: 'Bỏ qua', save: 'Cứu {x}', poison: 'Đầu độc (chọn người):', noPotion: 'Bạn đã dùng hết thuốc.', ready: 'Sẵn sàng bỏ phiếu',
+  done: 'Đã chọn, chờ người khác…', packVotes: 'Phiếu của bầy',
+  log: {night: 'Đêm {n} buông xuống.', day: 'Trời sáng, ngày {n}.', death: '{x} đã chết ({r}). Vai: {role}.', deathHidden: '{x} đã chết ({r}).', quiet: 'Đêm qua không ai chết.', mayor: '{x} là Trưởng Làng.', hang: '{x} bị treo cổ.', nohang: 'Làng không treo ai.', shot: '{a} nổ súng vào {b}.'},
+  reason: {night: 'qua đời trong đêm', kill: 'bị Sói cắn', white: 'bị Sói Trắng hạ', poison: 'trúng độc', love: 'chết theo người yêu', hunt: 'trúng đạn Thợ Săn', vote: 'bị treo cổ'},
+  win: {village: 'Phe Làng chiến thắng!', wolves: 'Phe Sói chiến thắng!', trang: 'Sói Trắng thắng một mình!', than: 'Thiên Thần chiến thắng!', lovers: 'Cặp đôi chiến thắng!', draw: 'Hòa: tất cả đều đã chết.'},
+  loveT: 'Phút hẹn hò', loveS: 'Chỉ hai bạn đọc được. Không ai khác thấy.', lovePh: 'Nói gì với người ấy…', loveEmpty: 'Chào người ấy một câu đi.', loveWith: 'Người ấy: {x}',
+  loveH: 'Mũi tên Thần Tình Yêu', loveTxt: 'Bạn và {x} đã bị ghép đôi. Hai bạn sống chết có nhau: một người chết, người kia chết theo. Nếu cuối ván chỉ còn hai bạn sống sót, cả hai cùng thắng, kể cả khi khác phe.', loveOk: 'Đã hiểu', loveWait: 'Đang chờ người ấy…',
+  sndOn: 'Âm thanh: Bật', sndOff: 'Âm thanh: Tắt', musOn: 'Nhạc: Bật', musOff: 'Nhạc: Tắt',
+  denT: 'Hang Sói', denS: 'Chỉ bầy Sói đọc được. Dân làng và hồn ma không thấy.', denPh: 'Bàn với bầy…', denEmpty: 'Chưa ai lên tiếng. Bàn xem đêm nay cắn ai.', denPack: 'Trong hang: {x}',
+  nightLock: 'Ban đêm cả làng ngủ, không được chat.',
+  info: {seer: '{x} là {role}.', lover: 'Bạn và {x} là một cặp đôi.'}, secret: 'Thông tin riêng', pack: 'Bầy của bạn: {x}',
+  peek: 'Bấm để xem', revealHint: 'Bấm để đóng. Chỉ mình bạn thấy thẻ này.', micOn: 'Mic bật', micOff: 'Mic tắt', sideT: 'Dân làng', tabLog: 'Diễn biến', tabChat: 'Trò chuyện', chatPh: 'Nhắn gì đó…', send: 'Gửi',
+  gfxHi: 'Đồ họa: Cao', gfxLo: 'Đồ họa: Thấp', leave: 'Rời phòng', skipBtn: 'Bỏ qua lượt', again: 'Về phòng chờ', endWait: 'Chờ chủ phòng mở ván mới.', ch: {wolf: 'Sói', dead: 'Hồn ma'}},
+ en: {hT: 'Enter the village', nameL: 'Your name', namePh: 'e.g. Long', create: 'Create a room', orT: 'or join a friend’s room', join: 'Join', codeL: 'Room code', copy: 'Copy invite link', copied: 'Invite link copied',
+  plT: 'Players', compT: 'Line-up', auto: 'Auto line-up for player count', bot: '+ Add bot', start: 'Start game', waitHost: 'Waiting for the host to start…', stepSec: 'Seconds per night turn', debateSec: 'Debate seconds', voteSec: 'Vote seconds',
+  later: 'Not playable yet (in progress): {x}.', host: 'Host', botTag: 'Bot', you: 'You', offline: 'offline', kick: 'Remove', mayorTag: 'Mayor', loverTag: 'Lover', readyTag: 'Ready',
+  err: {noroom: 'No room with that code.', started: 'The game has started; wait for the next one.', full: 'The room is full (12).', min: 'At least 4 players needed (bots count).', count: 'Role total must equal player count.', wolf: 'At least one wolf needed.', sleep: 'You are asleep and cannot talk.', night: 'The village sleeps at night: no chatting.', expired: 'Your old session expired.', name: 'Enter a name first.', code: 'Enter the 4-letter room code.'},
+  conn: 'Connection lost, reconnecting…', mic: 'Could not turn on the mic. The browser blocked it, or the page is not on HTTPS/localhost.', kicked: 'You were removed from the room.',
+  night: 'Night', day: 'Day', reveal: 'Your role', end: 'Game over', lobby: 'Lobby',
+  step: {lovers: 'The lovers', cup: 'Cupid', tien: 'Seer', soi: 'Werewolves', trang: 'White Wolf', bao: 'Guard', phu: 'Witch', qua: 'Raven', dawn: 'Dawn', mayor: 'Mayor election', debate: 'Debate', vote: 'Hanging vote', verdict: 'Verdict', hunter: 'Hunter’s shot', successor: 'New Mayor'},
+  asleep: 'You are asleep', awake: '{x} is awake…', nightN: 'Night {n}',
+  pr: {cup: ['Bind two lovers', 'Pick 2 players who live and die together.'], tien: ['Read a soul', 'Pick a player to see their true role.'], soi: ['Choose the prey', 'The pack votes; most votes is bitten. You can change until time runs out.'],
+   trang: ['Turn on the pack', 'Kill a wolf, or pass.'], bao: ['Keep watch', 'Pick who to shield tonight. Not the same as last night.'], phu: ['Brew', ''], qua: ['Mark', 'They start tomorrow’s vote with 2. You may pass.'],
+   hunter: ['Last shot', 'You have fallen. Take someone with you.'], successor: ['Successor', 'Choose the new Mayor.'], mayor: ['Elect the Mayor', 'Tap a name to vote; you can change until time runs out.'],
+   vote: ['Who hangs?', 'The Mayor’s vote counts double. The Raven’s mark starts on 2.'], debate: ['Debate', 'Talk it out! Tap “Ready” to vote early.']},
+  bitten: 'Tonight the wolves bit: {x}.', noBite: 'Nobody was bitten tonight.', confirm: 'Confirm', skip: 'Pass', save: 'Save {x}', poison: 'Poison (pick a player):', noPotion: 'You have no potions left.', ready: 'Ready to vote',
+  done: 'Chosen, waiting for the others…', packVotes: 'Pack votes',
+  log: {night: 'Night {n} falls.', day: 'Day {n} breaks.', death: '{x} died ({r}). Role: {role}.', deathHidden: '{x} died ({r}).', quiet: 'Nobody died last night.', mayor: '{x} is the Mayor.', hang: '{x} was hanged.', nohang: 'The village hangs nobody.', shot: '{a} shot {b}.'},
+  reason: {night: 'in the night', kill: 'bitten by wolves', white: 'slain by the White Wolf', poison: 'poisoned', love: 'of heartbreak', hunt: 'shot by the Hunter', vote: 'hanged'},
+  win: {village: 'The Village wins!', wolves: 'The Werewolves win!', trang: 'The White Wolf wins alone!', than: 'The Angel wins!', lovers: 'The Lovers win!', draw: 'Draw: everyone is dead.'},
+  loveT: 'Lovers’ moment', loveS: 'Only the two of you can read this.', lovePh: 'Say something to your love…', loveEmpty: 'Say hello to your love.', loveWith: 'Your love: {x}',
+  loveH: 'Cupid’s arrow', loveTxt: 'You and {x} are now lovers. You live and die together: if one dies, so does the other. If you two are the last alive, you both win, even across teams.', loveOk: 'Got it', loveWait: 'Waiting for your love…',
+  sndOn: 'Sound: On', sndOff: 'Sound: Off', musOn: 'Music: On', musOff: 'Music: Off',
+  denT: 'Wolf den', denS: 'Only the pack can read this. Villagers and ghosts cannot.', denPh: 'Plot with the pack…', denEmpty: 'Nobody has spoken yet. Decide who to bite tonight.', denPack: 'In the den: {x}',
+  nightLock: 'The village sleeps at night: no chatting.',
+  info: {seer: '{x} is the {role}.', lover: 'You and {x} are lovers.'}, secret: 'Private info', pack: 'Your pack: {x}',
+  peek: 'Tap to view', revealHint: 'Tap to close. Only you can see this card.', micOn: 'Mic on', micOff: 'Mic off', sideT: 'Villagers', tabLog: 'Story', tabChat: 'Chat', chatPh: 'Say something…', send: 'Send',
+  gfxHi: 'Graphics: High', gfxLo: 'Graphics: Low', leave: 'Leave', skipBtn: 'Skip turn', again: 'Back to lobby', endWait: 'Waiting for the host to open a new game.', ch: {wolf: 'Wolves', dead: 'Ghosts'}}
+};
+const t = k => L[lang][k];
+const ICON = {
+ dan: '<path d="M6 26 24 10l18 16Z"/><circle cx="24" cy="33" r="7"/>', eye: '<path d="M4 24c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S10 33 4 24Z"/><circle cx="24" cy="24" r="6"/>',
+ potion: '<path d="M19 6h10M20 6v10L10 36a5 5 0 0 0 4 7h20a5 5 0 0 0 4-7L28 16V6"/><path d="M14 30h20"/>', gun: '<path d="M4 24h30l4-4h6v6h-8l-4 4H20l-3 8h-7l3-8H4Z"/>',
+ arrow: '<path d="M8 40 36 12M28 10h10v10M8 34v6h6"/><path d="M18 18c-2-3 1-7 4-5 3-2 6 2 4 5l-4 4Z"/>', shield: '<path d="M24 5 40 11v12c0 10-7 17-16 20C15 40 8 33 8 23V11Z"/><path d="m17 24 5 5 9-10"/>',
+ crow: '<path d="M6 30c8-2 12-10 20-10 5 0 8 3 10 6l6 1-6 3c-2 6-9 10-18 10l-6 4 2-6Z"/>', girl: '<circle cx="24" cy="18" r="8"/><path d="M16 16l-6 6M32 16l6 6M12 42c2-8 6-12 12-12s10 4 12 12"/>',
+ candle: '<path d="M18 22h12v20H18Z"/><path d="M24 6c4 5 4 9 0 11-4-2-4-6 0-11Z"/>', skull: '<path d="M10 22a14 14 0 0 1 28 0v8l-4 2v8H14v-8l-4-2Z"/><circle cx="18" cy="24" r="3"/><circle cx="30" cy="24" r="3"/>',
+ paw: '<circle cx="24" cy="31" r="7"/><circle cx="13" cy="21" r="3.5"/><circle cx="20" cy="13" r="3.5"/><circle cx="28" cy="13" r="3.5"/><circle cx="35" cy="21" r="3.5"/>',
+ star: '<path d="m24 6 5.5 11.5L42 19l-9 8.5 2.2 12.5L24 34l-11.2 6 2.2-12.5-9-8.5 12.5-1.5Z"/>', bomb: '<circle cx="21" cy="29" r="12"/><path d="M29 20l5-5M34 15c2-3 5-4 8-3M36 9l2-3M40 14l3-1"/>',
+ fist: '<path d="M14 22v-8a3 3 0 0 1 6 0v6M20 20v-8a3 3 0 0 1 6 0v8M26 20v-6a3 3 0 0 1 6 0v8M32 22v-3a3 3 0 0 1 6 0v9c0 8-5 14-13 14h-2c-6 0-11-5-11-11v-8l6 4"/>',
+ wolf: '<path d="M10 8l6 12h16l6-12M16 20l-4 10 12 12 12-12-4-10"/><path d="M19 28h2M27 28h2"/>', mist: '<path d="M6 18h28M12 26h30M6 34h26M14 42h20"/>',
+ syringe: '<path d="M30 8l10 10M35 13 17 31h-6v-6l18-18M11 37l-5 5M21 21l4 4M25 17l4 4"/>', moon: '<path d="M30 6a18 18 0 1 0 12 26A15 15 0 0 1 30 6Z"/>',
+ wing: '<path d="M8 36c4-14 14-24 32-28-2 10-6 16-12 20 4 0 7-1 10-3-4 8-12 12-22 12Z"/>', knife: '<path d="M8 40l10-10M18 30 40 8c0 10-6 20-16 26Z"/><path d="M14 26l8 8"/>',
+ fire: '<path d="M24 6c8 8 12 14 12 22a12 12 0 0 1-24 0c0-6 3-9 6-12 0 5 2 7 4 8 0-7 1-12 2-18Z"/>', star4: '<path d="M24 4 28 20 44 24 28 28 24 44 20 28 4 24 20 20Z"/>',
+ crown: '<path d="M8 36 6 14l10 8 8-12 8 12 10-8-2 22Z"/><path d="M8 40h32"/>', grave: '<path d="M14 42V18a10 10 0 0 1 20 0v24Z"/><path d="M24 22v10M19 26h10M8 42h32"/>'
+};
+const rName = id => ROLE[id] ? ROLE[id][lang][0] : '?';
+const rCol = id => D.teams[ROLE[id] ? ROLE[id].t : 'v'].c;
+const svg = id => `<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[ROLE[id].ic]}</svg>`;
+const card = id => { const r = ROLE[id]; return `<div class="rcard" style="--t:${rCol(id)}"><div class="emb">${svg(id)}</div><h2>${esc(r[lang][0])}</h2><div class="team">${esc(D.teams[r.t][lang])}</div><p>${esc(r[lang][1])}</p><span class="peek">${t('peek')}</span></div>`; };
+
+/* ---------- 3D scene ---------- */
+let scene = null;
+try { scene = window.THREE && THREE.OrbitControls ? MSScene($('#stage'), $('#c'), D, {low}) : null; } catch (e) { console.error(e); }
+if (scene) { scene.relabel('LÀNG GỐC ĐA'); scene.autoRotate = true; scene.setPlayers([]); scene.view({night: true, dead: new Set()}); }
+
+/* ---------- network ---------- */
+let ws = null, S = null, me = null, offset = 0, retry = 0, sel = [], witchSave = false, promptKey = '', seatIds = '', prevPhase = null, chats = [], denChats = [], denWasOpen = false, unread = false, leaving = false;
+const CFG = window.MS_CONFIG || {};
+const voice = MSVoice(o => send(o), {api: CFG.api || ''});
+const sfx = MSSfx(); sfx.on = store.get('ms_sound', '1') === '1'; sfx.musicOn = store.get('ms_music', '1') === '1';
+// background music by moment: entering the village (home, lobby, role reveal), daytime, the hanging vote; nights keep only crickets
+const trackFor = st => !st || st.phase === 'lobby' || st.phase === 'reveal' ? 'lobby' : st.phase === 'day' ? (st.sub === 'vote' || st.sub === 'verdict' ? 'vote' : 'day') : null;
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function connect(first) {
+  if (ws && ws.readyState <= 1) { if (first) send(first); return; }
+  ws = new WebSocket(CFG.server || (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { retry = 0; if (first) send(first); else { const code = sess.get('ms_code'), token = sess.get('ms_token'); if (code && token) send({t: 'resume', code, token}); } first = null; };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.t === 'state') onState(m); else if (m.t === 'chat') onChat(m); else if (m.t === 'rtc') voice.signal(m.from, m.data); else if (m.t === 'error') onError(m.code); };
+  ws.onclose = e => {
+    if (leaving) return;
+    if (e.code === 4001) { toast(t('kicked')); return reset(); }
+    if (e.code === 4000) return;
+    if (S) { toast(t('conn')); setTimeout(() => connect(), Math.min(5000, 600 * ++retry)); }
+  };
+}
+function reset() { sfx.night(false); sfx.music('lobby'); leaving = true; sess.del('ms_code'); sess.del('ms_token'); voice.leave(); if (ws) ws.close(); ws = null; S = null; me = null; chats = []; denChats = []; setTimeout(() => { leaving = false; }, 50); render(); }
+function onError(code) {
+  const msg = t('err')[code] || code;
+  if (!S) { $('#homeErr').textContent = msg; if (code === 'noroom' || code === 'expired') { sess.del('ms_code'); sess.del('ms_token'); } }
+  else if (S.phase === 'lobby') $('#lobbyErr').textContent = msg; else toast(msg);
+}
+function onState(m) {
+  sounds(S, m); sfx.music(trackFor(m));
+  S = m; me = m.you; offset = m.now - Date.now();
+  sess.set('ms_code', m.code); sess.set('ms_token', me.token);
+  if (history.replaceState) history.replaceState(null, '', '?r=' + m.code);
+  render();
+}
+function onChat(m) {
+  if (m.ch === 'wolf' || m.ch === 'love') { denChats.push(m); if (denChats.length > 120) denChats.shift(); return renderDen(); }
+  chats.push(m); if (chats.length > 120) chats.shift(); if ($('#chatBox').hidden) unread = true; renderChat(); renderTabs(); }
+
+/* ---------- rendering ---------- */
+const byId = id => S && S.players.find(p => p.id === id);
+const nm = id => { const p = byId(id); return p ? esc(p.name) : '?'; };
+function render() {
+  document.documentElement.lang = lang;
+  staticText();
+  const inRoom = !!S, inGame = inRoom && S.phase !== 'lobby';
+  $('#home').hidden = inRoom; $('#lobby').hidden = !inRoom || inGame;
+  for (const id of ['#side', '#feed', '#phase', '#myCard']) $(id).hidden = !inGame;
+  $('#micBtn').hidden = !inRoom; $('#leaveBtn').hidden = !inRoom;
+  $('#skipBtn').hidden = !(inGame && me.host && S.phase !== 'end');
+  document.body.classList.toggle('asleep', !!(inGame && me.sleeping));
+  document.body.classList.toggle('ghost', !!(inGame && !me.alive && S.phase !== 'end'));
+  if (!inRoom) { $('#prompt').hidden = true; $('#reveal').hidden = true; $('#endScr').hidden = true; if (scene) { scene.setPlayers([]); seatIds = ''; scene.view({night: true, dead: new Set()}); } return; }
+  const key = S.phase + S.n + S.sub; if (key !== promptKey) { promptKey = key; sel = []; witchSave = false; }
+  if (S.phase === 'lobby') {
+    // back from a finished game: close every in-game overlay, otherwise the end screen keeps covering the lobby
+    $('#endScr').hidden = true; $('#reveal').hidden = true; $('#prompt').hidden = true; $('#prompt').innerHTML = '';
+    renderLobby(); denChats = [];
+  } else renderGame();
+  // the den opens only for the living pack during the wolves' turn; the side list steps aside for it
+  const den = inGame && me.den ? me.den : null; $('#den').hidden = !den; if (den) $('#side').hidden = true;
+  $('#den').classList.toggle('love', den === 'love');
+  if (den && den !== denWasOpen) { renderDen(); if (matchMedia('(pointer:fine)').matches) setTimeout(() => $('#denIn').focus(), 300); }
+  denWasOpen = den;
+  // nobody chats in the public channel at night (wolves use the den)
+  const lock = inGame && S.phase === 'night'; $('#chatIn').disabled = lock; $('#sendBtn').disabled = lock;
+  $('#chatIn').placeholder = lock ? t('nightLock') : t('chatPh');
+  renderScene();
+  voice.update(me.id, S.players.filter(p => !p.bot && p.online && p.id !== me.id).map(p => p.id), me.hear, me.audience);
+  prevPhase = S.phase;
+}
+function staticText() {
+  const set = (sel, k) => { $(sel).textContent = t(k); };
+  set('#hT', 'hT'); set('#nameL', 'nameL'); set('#createBtn', 'create'); set('#orT', 'orT'); set('#joinBtn', 'join'); set('#codeL', 'codeL'); set('#copyBtn', 'copy');
+  set('#plT', 'plT'); set('#compT', 'compT'); set('#autoBtn', 'auto'); set('#botBtn', 'bot'); set('#startBtn', 'start'); set('#sideT', 'sideT'); set('#sendBtn', 'send');
+  set('#leaveBtn', 'leave'); set('#skipBtn', 'skipBtn'); set('#againBtn', 'again'); set('#revealHint', 'revealHint'); set('#endWait', 'endWait');
+  $('#nameIn').placeholder = t('namePh'); $('#chatIn').placeholder = t('chatPh');
+  $('#langBtn').textContent = lang === 'vi' ? 'EN' : 'VI'; $('#gfxBtn').textContent = low ? t('gfxLo') : t('gfxHi');
+  $('#musBtn').textContent = sfx.musicOn ? t('musOn') : t('musOff'); $('#musBtn').setAttribute('aria-pressed', String(sfx.musicOn));
+  $('#sndBtn').textContent = sfx.on ? t('sndOn') : t('sndOff'); $('#sndBtn').setAttribute('aria-pressed', String(sfx.on));
+  $('#micTxt').textContent = voice.micOn ? t('micOn') : t('micOff'); $('#micBtn').setAttribute('aria-pressed', String(voice.micOn));
+  renderTabs();
+}
+function renderTabs() { $('#tabLog').textContent = t('tabLog'); $('#tabChat').textContent = t('tabChat') + (unread ? ' •' : ''); }
+
+function renderLobby() {
+  const host = me.host, n = S.players.length;
+  $('#codeV').textContent = S.code;
+  $('#lobbyPlayers').innerHTML = S.players.map(p => `<li class="${p.id === me.id ? 'me' : ''}"><span class="nm">${esc(p.name)}</span>${p.host ? `<span class="tag">${t('host')}</span>` : ''}${p.bot ? `<span class="tag">${t('botTag')}</span>` : ''}${p.id === me.id ? `<span class="tag">${t('you')}</span>` : ''}${p.online ? '' : `<span class="off">${t('offline')}</span>`}${host && p.id !== me.id ? `<button class="x" data-kick="${esc(p.id)}" aria-label="${t('kick')} ${esc(p.name)}">×</button>` : ''}</li>`).join('');
+  $('#botBtn').hidden = !host || n >= 12; $('#autoBtn').hidden = !host;
+  const roles = S.setup.roles, total = Object.values(roles).reduce((a, b) => a + b, 0);
+  $('#comp').innerHTML = S.playable.map(id => { const c = roles[id] || 0, multi = id === 'dan' || id === 'soi';
+    return `<div class="crow${c ? ' on' : ''}" style="--t:${rCol(id)}"><span class="mini">${svg(id)}</span><div><b>${esc(rName(id))}</b><small>${esc(D.teams[ROLE[id].t][lang])}</small></div>
+      <div class="step"><button data-r="${id}" data-d="-1" ${!host || !c ? 'disabled' : ''} aria-label="−">−</button><span>${c}</span><button data-r="${id}" data-d="1" ${!host || (!multi && c >= 1) || total >= 12 ? 'disabled' : ''} aria-label="+">+</button></div></div>`; }).join('')
+    + `<p class="later">${esc(fmt(t('later'), {x: D.roles.filter(r => !r.ready).map(r => r[lang][0]).join(', ')}))}</p>`;
+  const cc = $('#compCount'); cc.textContent = `${total} / ${n}`; cc.className = 'count ' + (total === n ? 'good' : 'bad');
+  const tm = (k, v) => `<label>${t(k)}<input type="number" min="10" max="600" value="${v}" data-tm="${k}" ${host ? '' : 'disabled'}></label>`;
+  $('#timers').innerHTML = tm('stepSec', S.setup.stepSec) + tm('debateSec', S.setup.debateSec) + tm('voteSec', S.setup.voteSec);
+  $('#startBtn').hidden = !host; $('#startBtn').disabled = !(n >= 4 && total === n && ((roles.soi || 0) + (roles.trang || 0)) > 0);
+  $('#waitHost').textContent = host ? '' : t('waitHost');
+}
+function sendSetup(roles) {
+  const tm = k => +($(`[data-tm="${k}"]`) || {}).value || S.setup[k];
+  send({t: 'setup', roles: roles || S.setup.roles, stepSec: tm('stepSec'), debateSec: tm('debateSec'), voteSec: tm('voteSec')});
+}
+
+function renderGame() {
+  const ph = S.phase, night = ph === 'night';
+  $('#phPill').textContent = ph === 'reveal' ? t('reveal') : ph === 'end' ? t('end') : `${night ? t('night') : t('day')} ${S.n}`;
+  $('#phPill').className = 'pill' + (ph === 'day' ? ' day' : '');
+  $('#phName').textContent = S.sub ? t('step')[S.sub] || '' : '';
+  $('#veilT').textContent = t('asleep'); $('#veilS').textContent = night && S.sub ? fmt(t('awake'), {x: t('step')[S.sub]}) : '';
+  // players
+  const lovers = new Set(me.lovers || []), tally = S.tally || {count: {}};
+  $('#gPlayers').innerHTML = S.players.map(p => { const role = p.role ? `<span class="tag role" style="--t:${rCol(p.role)}">${esc(rName(p.role))}</span>` : '';
+    return `<li class="${p.id === me.id ? 'me' : ''}${p.alive ? '' : ' dead'}" data-id="${esc(p.id)}"><span class="sp"></span><span class="nm">${esc(p.name)}</span>
+      <span class="right">${S.mayor === p.id ? `<span class="tag">${t('mayorTag')}</span>` : ''}${lovers.has(p.id) && p.id !== me.id ? `<span class="tag">${t('loverTag')}</span>` : ''}${S.sub === 'debate' && p.ready ? `<span class="tag">${t('readyTag')}</span>` : ''}${tally.count[p.id] ? `<span class="tag">${tally.count[p.id]}</span>` : ''}${role}${p.online ? '' : `<span class="off">${t('offline')}</span>`}</span></li>`; }).join('')
+    + (me.info.length || me.pack ? `<li class="sys" style="display:block;background:transparent"><b>${t('secret')}</b><br>${me.pack ? esc(fmt(t('pack'), {x: me.pack.map(id => byId(id) ? byId(id).name : '?').join(', ')})) + '<br>' : ''}${me.info.map(i => esc(fmt(t('info')[i.k], {x: byId(i.id) ? byId(i.id).name : '?', role: rName(i.role)}))).join('<br>')}</li>` : '');
+  // log
+  $('#logList').innerHTML = S.log.map(e => logLine(e)).join(''); $('#logList').scrollTop = 1e6;
+  // my card
+  if (me.role) $('#myCard').innerHTML = card(me.role);
+  // reveal overlay
+  if (ph === 'reveal' && prevPhase !== 'reveal') { $('#bigCard').innerHTML = card(me.role); $('#reveal').hidden = false; $('#flip').classList.remove('open'); setTimeout(() => $('#flip').classList.add('open'), 500); }
+  if (ph !== 'reveal' && prevPhase === 'reveal') $('#reveal').hidden = true;
+  // end
+  $('#endScr').hidden = ph !== 'end';
+  if (ph === 'end') { $('#endT').textContent = t('win')[S.winner] || '';
+    $('#endList').innerHTML = S.players.map(p => `<li class="${p.alive ? '' : 'dead'}"><span class="nm">${esc(p.name)}</span><span class="right"><span class="tag role" style="--t:${rCol(p.role)}">${esc(rName(p.role))}</span></span></li>`).join('');
+    $('#againBtn').hidden = !me.host; $('#endWait').hidden = me.host; }
+  renderPrompt();
+}
+function logLine(e) {
+  const g = t('log'), k = e[0];
+  if (k === 'night') return `<li class="sys">${esc(fmt(g.night, {n: e[1]}))}</li>`;
+  if (k === 'day') return `<li class="sys">${esc(fmt(g.day, {n: e[1]}))}</li>`;
+  // roles of the dead stay hidden until the game ends (the server only sends e[3] then)
+  if (k === 'death') return `<li class="big">${fmt(esc(e[3] ? g.death : g.deathHidden), {x: `<b>${nm(e[1])}</b>`, r: esc(t('reason')[e[2]] || ''), role: e[3] ? esc(rName(e[3])) : ''})}</li>`;
+  if (k === 'mayor' || k === 'hang') return `<li>${fmt(esc(g[k]), {x: `<b>${nm(e[1])}</b>`})}</li>`;
+  if (k === 'shot') return `<li>${fmt(esc(g.shot), {a: `<b>${nm(e[1])}</b>`, b: `<b>${nm(e[2])}</b>`})}</li>`;
+  if (k === 'win') return `<li class="big">${esc(t('win')[e[1]])}</li>`;
+  return `<li>${esc(g[k] || k)}</li>`;
+}
+function renderDen() {
+  const love = me && me.den === 'love', k = love ? 'love' : 'den';
+  $('#denIc').innerHTML = love ? HEART_SVG : WOLF_SVG;
+  $('#denT').textContent = t(k + 'T'); $('#denS').textContent = t(k + 'S'); $('#denIn').placeholder = t(k + 'Ph'); $('#denSend').textContent = t('send');
+  if (love && me.lovers) $('#denPack').textContent = fmt(t('loveWith'), {x: (byId(me.lovers.find(id => id !== me.id)) || {}).name || '?'});
+  else if (me && me.pack) $('#denPack').textContent = fmt(t('denPack'), {x: me.pack.filter(id => (byId(id) || {}).alive).map(id => byId(id).name).join(', ')});
+  const n = S ? S.n : 0, ch = love ? 'love' : 'wolf', list = denChats.filter(c => c.n === n && c.ch === ch);
+  $('#denList').innerHTML = list.length ? list.map(c => `<li class="${me && c.from === me.id ? 'mine' : ''}"><b>${esc(c.name)}</b>: ${esc(c.text)}</li>`).join('') : `<li class="empty">${esc(t(k + 'Empty'))}</li>`;
+  $('#denList').scrollTop = 1e6;
+}
+function renderChat() {
+  $('#chatList').innerHTML = chats.map(c => `<li class="${c.ch === 'all' ? '' : c.ch}">${c.ch !== 'all' ? `[${esc(t('ch')[c.ch])}] ` : ''}<b>${esc(c.name)}</b>: ${esc(c.text)}</li>`).join('');
+  $('#chatList').scrollTop = 1e6;
+}
+function renderPrompt() {
+  const box = $('#prompt'), p = me.prompt, pr = t('pr');
+  if (S.phase === 'day' && S.sub === 'debate' && me.alive) {
+    const mine = byId(me.id) || {};
+    box.hidden = false; box.innerHTML = `<h3>${pr.debate[0]}</h3><p>${pr.debate[1]}</p><div class="prow"><button class="btn" data-ready aria-pressed="${!!mine.ready}">${t('ready')}</button></div>`; return;
+  }
+  if (!p || (S.phase !== 'night' && S.phase !== 'day')) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  const [title, desc] = pr[p.step] || ['', ''];
+  const chip = (id, on, extra = '') => `<button class="tgt${extra}" data-t="${esc(id)}" aria-pressed="${on}">${nm(id)}${S.tally && S.tally.count[id] ? `<span class="vc">${S.tally.count[id]}</span>` : ''}</button>`;
+  if (p.kind === 'vote') {
+    const my = S.tally && S.tally.votes[me.id];
+    box.innerHTML = `<h3>${title}</h3><p>${desc}</p><div class="tgts">${p.options.map(id => chip(id, my === id)).join('')}</div>`; return;
+  }
+  if (p.kind === 'lovers') {
+    box.innerHTML = `<div class="lovebox"><div class="hearts" aria-hidden="true">♥</div><h3>${esc(t('loveH'))}</h3><p>${fmt(esc(t('loveTxt')), {x: `<b>${nm(p.partner)}</b>`})}</p>`
+      + `<div class="prow">${p.done ? `<span class="muted">${esc(t('loveWait'))}</span>` : `<button class="btn lovebtn" data-ok>${esc(t('loveOk'))}</button>`}</div></div>`; return;
+  }
+  if (p.done) { box.innerHTML = `<h3>${title}</h3><p>${t('done')}</p>` + (p.votes ? packVotes(p) : ''); return; }
+  if (p.kind === 'witch') {
+    const v = p.victim;
+    box.innerHTML = `<h3>${title}</h3><p>${v ? fmt(esc(t('bitten')), {x: `<b>${nm(v)}</b>`}) : t('noBite')}</p>
+      ${p.canSave ? `<div class="prow" style="margin-bottom:10px"><button class="btn" data-save aria-pressed="${witchSave}">${fmt(esc(t('save')), {x: nm(v)})}</button></div>` : ''}
+      ${p.canPoison ? `<p>${t('poison')}</p><div class="tgts">${p.options.map(id => chip(id, sel.includes(id))).join('')}</div>` : ''}
+      ${!p.canSave && !p.canPoison ? `<p>${t('noPotion')}</p>` : ''}
+      <div class="prow"><button class="btn main" data-confirm>${t('confirm')}</button></div>`; return;
+  }
+  box.innerHTML = `<h3>${title}</h3><p>${desc}</p><div class="tgts">${p.options.map(id => chip(id, sel.includes(id))).join('')}</div>`
+    + (p.votes ? packVotes(p) : '')
+    + `<div class="prow"><button class="btn main" data-confirm ${sel.length >= p.min && sel.length <= p.max ? '' : 'disabled'}>${t('confirm')}</button>${p.skip ? `<button class="btn" data-skip>${t('skip')}</button>` : ''}</div>`;
+}
+function packVotes(p) { const v = Object.entries(p.votes || {}); if (!v.length) return ''; return `<p class="muted">${t('packVotes')}: ${v.map(([w, tg]) => `${nm(w)} → ${nm(tg)}`).join(', ')}</p>`; }
+function toggleTarget(id) {
+  const p = me && me.prompt; if (!p || !p.options.includes(id)) return;
+  if (p.kind === 'vote') { send({t: 'act', targets: [id]}); return; }
+  if (p.done) return;
+  const max = p.kind === 'witch' ? 1 : p.max;
+  if (sel.includes(id)) sel = sel.filter(x => x !== id); else { sel.push(id); if (sel.length > max) sel.shift(); }
+  renderPrompt(); renderScene();
+}
+function renderScene() {
+  if (!scene || !S) return;
+  const ids = S.players.map(p => p.id + p.name).join('|');
+  if (ids !== seatIds) { seatIds = ids; scene.setPlayers(S.players); }
+  const ix = new Map(S.players.map((p, i) => [p.id, i])), night = S.phase === 'night' || S.phase === 'lobby' || S.phase === 'reveal';
+  const dead = new Set(S.players.map((p, i) => p.alive ? -1 : i).filter(i => i >= 0));
+  const p = me.prompt, targets = (p && !p.done ? sel : p && p.choice ? [].concat(p.choice) : []).map(id => ix.get(id));
+  if (p && p.votes) for (const tg of Object.values(p.votes)) targets.push(ix.get(tg));
+  let accused = null; if (S.tally) { const c = S.tally.count, top = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; if (top) accused = ix.get(top); }
+  scene.view({night, dead, mayor: S.mayor ? ix.get(S.mayor) : null, accused,
+    actors: p && p.kind === 'lovers' && me.lovers ? me.lovers.map(id => ({seat: ix.get(id), color: '#ff5c8a'})) : p && S.phase === 'night' ? [{seat: ix.get(me.id), color: rCol(me.role)}] : [],
+    eyes: S.phase === 'night' && me.pack ? me.pack.filter(id => (byId(id) || {}).alive).map(id => ix.get(id)) : [],
+    hearts: me.lovers ? me.lovers.filter(id => (byId(id) || {}).alive).map(id => ix.get(id)) : [],
+    targets: S.sub === 'lovers' && me.lovers ? [] : targets.filter(i => i != null)});
+  scene.autoRotate = S.phase === 'lobby';
+}
+if (scene) scene.onPick = i => { if (S && S.players[i]) toggleTarget(S.players[i].id); };
+
+/* ---------- sound cues from state changes ---------- */
+let lastTick = null;
+const WOLF_SVG = '<svg viewBox="0 0 48 48"><path d="M10 8l6 12h16l6-12M16 20l-4 10 12 12 12-12-4-10"/><path d="M19 28h2M27 28h2"/></svg>', HEART_SVG = '<svg viewBox="0 0 48 48"><path d="M24 41C8 30 6 20 10 14c4-6 12-6 14 2 2-8 10-8 14-2 4 6 2 16-14 27Z"/></svg>';
+function sounds(a, b) {
+  if (!b || b.phase === 'lobby') { if (a && a.phase !== 'lobby') sfx.night(false); return; }
+  const was = a || {phase: 'lobby'}, nowSub = b.phase + b.n + b.sub, prevSub = was.phase + was.n + was.sub, me2 = b.you;
+  if (b.phase === 'reveal' && was.phase !== 'reveal') sfx.flip();
+  if (b.phase === 'night' && (was.phase !== 'night' || was.n !== b.n)) sfx.night();
+  if (nowSub !== prevSub) {
+    if (b.phase === 'night' && b.sub === 'soi') setTimeout(() => sfx.howl(), 250);           // everyone hears the pack wake
+    else if (b.sub === 'lovers' && me2.lovers) sfx.love();
+    else if (b.phase === 'day' && b.sub === 'dawn') sfx.dawn();
+    else if (me2.prompt && !me2.prompt.done && b.sub !== 'soi') sfx.turn();
+  }
+  const deaths = l => (l || []).filter(e => e[0] === 'death').length;
+  if (a && deaths(b.log) > deaths(a.log)) setTimeout(() => sfx.toll(), b.sub === 'dawn' ? 1400 : 200);
+  if (b.phase === 'end' && was.phase !== 'end') sfx.win();
+}
+
+/* ---------- timer + speaking indicators ---------- */
+setInterval(() => {
+  if (S && S.deadline && S.phase !== 'lobby' && S.phase !== 'end') { const s = Math.max(0, Math.ceil((S.deadline - Date.now() - offset) / 1000)); const el = $('#timer'); el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; el.classList.toggle('low', s <= 5);
+    if (s <= 5 && s > 0 && s !== lastTick && me && me.prompt && !me.prompt.done && me.prompt.kind !== 'vote') sfx.tick(); lastTick = s; }
+  else $('#timer').textContent = '';
+  if (S && me) { const sp = voice.speaking(); document.querySelectorAll('#gPlayers li[data-id]').forEach(li => { const id = li.dataset.id; li.querySelector('.sp').classList.toggle('on', sp.has(id === me.id ? 'me' : id)); }); }
+}, 250);
+
+/* ---------- events ---------- */
+let toastT = null;
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 3200); }
+const nameOk = () => { const n = $('#nameIn').value.trim(); if (!n) { $('#homeErr').textContent = t('err').name; return null; } store.set('ms_name', n); return n; };
+$('#createBtn').onclick = () => { const n = nameOk(); if (n) { voice.unlock(); connect({t: 'create', name: n}); } };
+$('#joinBtn').onclick = () => { const n = nameOk(); if (!n) return; const code = $('#codeIn').value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(code)) { $('#homeErr').textContent = t('err').code; return; } voice.unlock(); connect({t: 'join', code, name: n}); };
+$('#codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#joinBtn').click(); });
+$('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') ($('#codeIn').value.trim() ? $('#joinBtn') : $('#createBtn')).click(); });
+$('#lobbyPlayers').onclick = e => { const b = e.target.closest('[data-kick]'); if (b) send({t: 'kick', id: b.dataset.kick}); };
+$('#botBtn').onclick = () => send({t: 'bot'});
+$('#autoBtn').onclick = () => { const n = Math.max(4, S.players.length), r = {soi: Math.max(1, Math.round(n / 4)), tien: 1}; if (n >= 6) r.phu = 1; if (n >= 7) r.tho = 1; if (n >= 8) r.bao = 1; if (n >= 9) r.cup = 1; if (n >= 10) r.qua = 1; if (n >= 11) { r.trang = 1; r.soi--; } if (n >= 12) r.than = 1; const u = Object.values(r).reduce((a, b) => a + b, 0); if (n > u) r.dan = n - u; sendSetup(r); };
+$('#comp').onclick = e => { const b = e.target.closest('[data-r]'); if (!b || b.disabled) return; const r = {...S.setup.roles}; r[b.dataset.r] = Math.max(0, (r[b.dataset.r] || 0) + +b.dataset.d); if (!r[b.dataset.r]) delete r[b.dataset.r]; $('#lobbyErr').textContent = ''; sendSetup(r); };
+$('#timers').onchange = () => sendSetup();
+$('#startBtn').onclick = () => { $('#lobbyErr').textContent = ''; send({t: 'start'}); };
+$('#copyBtn').onclick = async () => { const url = location.origin + '/?r=' + S.code; try { await navigator.clipboard.writeText(url); toast(t('copied')); } catch (e) { toast(url); } };
+$('#prompt').onclick = e => {
+  const tg = e.target.closest('[data-t]'); if (tg) return toggleTarget(tg.dataset.t);
+  if (e.target.closest('[data-save]')) { witchSave = !witchSave; return renderPrompt(); }
+  if (e.target.closest('[data-ok]')) return send({t: 'act', ok: true});
+  if (e.target.closest('[data-skip]')) return send({t: 'act', skip: true});
+  if (e.target.closest('[data-ready]')) { const mine = byId(me.id) || {}; return send({t: 'ready', on: !mine.ready}); }
+  if (e.target.closest('[data-confirm]')) send({t: 'act', targets: sel, save: witchSave});
+};
+$('#myCard').onclick = () => { if (!me || !me.role) return; $('#bigCard').innerHTML = card(me.role); $('#flip').classList.add('open'); $('#reveal').hidden = false; };
+$('#reveal').onclick = () => { $('#reveal').hidden = true; };
+$('#againBtn').onclick = () => send({t: 'lobby'});
+$('#sndBtn').onclick = () => { sfx.on = !sfx.on; store.set('ms_sound', sfx.on ? '1' : '0'); if (sfx.on) { sfx.unlock(); sfx.turn(); if (S && S.phase === 'night') sfx.night(); } staticText(); };
+$('#musBtn').onclick = () => { sfx.musicOn = !sfx.musicOn; store.set('ms_music', sfx.musicOn ? '1' : '0'); if (sfx.musicOn) sfx.music(trackFor(S)); staticText(); };
+$('#skipBtn').onclick = () => send({t: 'skip'});
+$('#leaveBtn').onclick = () => { send({t: 'leave'}); reset(); };
+$('#langBtn').onclick = () => { lang = lang === 'vi' ? 'en' : 'vi'; store.set('ms_lang', lang); render(); renderChat(); };
+$('#gfxBtn').onclick = () => { store.set('ms_low', low ? '0' : '1'); location.reload(); };
+$('#micBtn').onclick = async () => { try { await voice.setMic(!voice.micOn); } catch (e) { toast(t('mic')); } staticText(); };
+$('#tabLog').onclick = () => { $('#tabLog').setAttribute('aria-selected', 'true'); $('#tabChat').setAttribute('aria-selected', 'false'); $('#logList').hidden = false; $('#chatBox').hidden = true; };
+$('#tabChat').onclick = () => { $('#tabChat').setAttribute('aria-selected', 'true'); $('#tabLog').setAttribute('aria-selected', 'false'); $('#logList').hidden = true; $('#chatBox').hidden = false; unread = false; renderTabs(); $('#chatIn').focus(); };
+$('#denForm').onsubmit = e => { e.preventDefault(); const v = $('#denIn').value.trim(); if (v) { send({t: 'chat', text: v}); $('#denIn').value = ''; } };
+$('#chatForm').onsubmit = e => { e.preventDefault(); const v = $('#chatIn').value.trim(); if (v) { send({t: 'chat', text: v}); $('#chatIn').value = ''; } };
+document.addEventListener('click', () => { voice.unlock(); sfx.unlock(); }, {once: true});
+
+window.MS_DEBUG = {voice, get state() { return S; }}; // for testing in the console
+/* ---------- boot ---------- */
+$('#nameIn').value = store.get('ms_name', '');
+const qr = new URLSearchParams(location.search).get('r'); if (qr) $('#codeIn').value = qr.toUpperCase().slice(0, 4);
+sfx.music('lobby'); // starts on the first click (browsers block sound before any interaction)
+render();
+if (sess.get('ms_code') && sess.get('ms_token')) connect();
+}
