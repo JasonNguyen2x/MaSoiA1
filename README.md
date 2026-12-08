@@ -65,6 +65,7 @@ Cách triển khai:
 - **Thẻ vai:** lật thẻ khi bắt đầu ván. Thẻ nhỏ luôn ở góc màn hình, bấm vào để xem lại.
 - **Đêm:** ai không đến lượt sẽ bị **màn đêm che kín toàn bộ màn hình**, không thấy cảnh, danh sách người chơi hay diễn biến. Chỉ người đang đến lượt được mở mắt. Bầy Sói thấy mắt đỏ của nhau và thấy phiếu của cả bầy.
 - **Lượt đêm** theo thứ tự của Agrou: Thần Tình Yêu → **Cặp đôi thức dậy** (đêm 1: hai người được ghép biết nhau, có khung chat "Phút hẹn hò" riêng và voice riêng, bấm "Đã hiểu" hoặc tối đa 20 giây) → Tiên Tri → Bầy Sói → Sói Trắng (đêm chẵn) → Bảo Vệ → Phù Thủy → Quạ Đen. Tất cả được xử lý cùng lúc vào bình minh. Lượt của vai đã chết vẫn chạy giả vài giây để không lộ thông tin.
+- **Đủ 23 vai chơi được** (+ Trưởng Làng, Người Đã Khuất). Thứ tự đêm: Thần Tình Yêu → Cặp đôi → Sói Sương Mù → Tiên Tri → Thầy Đồng → Bầy Sói (Bé Gái được nhìn trộm) → Sói Trắng → Sói Gây Mê → Bảo Vệ → Người Thuần Thú → Phù Thủy → Sát Thủ → Kẻ Phóng Hỏa → Ninja → Pháp Sư Gọi Hồn → Quạ Đen. Ban ngày: Độc Tài đảo chính lúc bàn bạc, Người Có Tầm Ảnh Hưởng nhận nhiệm vụ, Thợ Pháo nổ khi bị treo, Thầy Đồng nghe được hồn ma. Sát Thủ, Kẻ Phóng Hỏa, Ninja, Sói Trắng thắng khi còn một mình; phe Sói không thắng khi còn Sát Thủ, Kẻ Phóng Hỏa hoặc Ninja sống.
 - **Ngày:** công bố người chết, bầu Trưởng Làng (phiếu tính đôi), bàn bạc có đếm ngược và nút Sẵn sàng, bỏ phiếu treo cổ (người bị Quạ đánh dấu có sẵn +2 phiếu, hòa phiếu thì Trưởng Làng quyết định). Thợ Săn được bắn khi chết. Trưởng Làng chết thì chọn người kế nhiệm. Cặp đôi chết theo nhau.
 - **Thắng/thua:** Phe Làng, Phe Sói, Sói Trắng, Thiên Thần, Cặp đôi, Hòa.
 - **Voice (WebRTC):** mic theo luật chơi.
@@ -81,6 +82,6 @@ Cách triển khai:
 
 ## Chưa có
 
-- Năng lực của 13 vai còn lại: Bé Gái, Thầy Đồng, Pháp Sư Gọi Hồn, Người Thuần Thú, Người Có Tầm Ảnh Hưởng, Thợ Pháo, Độc Tài, Sói Đen, Sói Sương Mù, Sói Gây Mê, Sát Thủ, Kẻ Phóng Hỏa, Ninja. Các vai này đã có trong `shared/roles.js` (`ready: false`) nhưng chưa chọn được trong phòng chờ.
+- Thêm vai mới ngoài 23 vai hiện có, chỉnh cân bằng sau khi chơi thử thật.
 - Chọn nơi chạy server game và chuyển engine nếu cần (Cloudflare Durable Objects hoặc VPS).
 

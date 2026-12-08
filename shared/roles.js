@@ -1,5 +1,5 @@
 /* Ma Sói A1 — role & rule data, shared by server (require) and browser (window.MS_DATA).
-   ready: true = the role has full game logic in server/game.js; false = listed only, not yet playable.
+   ready: true = the role has full game logic in server/game.js (all 23 roles now); false = listed only, not yet playable.
    Role roster and turn backbone follow the 25 roles and turn enum recovered from Agrou
    (analysis/FINDINGS.md §5). Names and texts are written fresh for Ma Sói A1.
    src: 'agrou' = the mechanic is known from Agrou strings/assets;
@@ -19,22 +19,22 @@ roles: [
   {id:'cup', t:'v', src:'agrou', ready:true, ic:'arrow', vi:['Thần Tình Yêu','Đêm đầu bắn tên ghép đôi hai người. Một người chết, người kia chết theo.'], en:['Cupid','Night one: binds two lovers. If one dies, so does the other.']},
   {id:'bao', t:'v', src:'agrou', ready:true, ic:'shield', vi:['Bảo Vệ','Mỗi đêm che chắn một người khỏi Sói, không giữ cùng một người hai đêm liền.'], en:['Guard','Shields one player from wolves each night, never the same one twice running.']},
   {id:'qua', t:'v', src:'agrou', ready:true, ic:'crow', vi:['Quạ Đen','Mỗi đêm đánh dấu một người. Sáng hôm sau người đó mang sẵn 2 phiếu.'], en:['Raven','Marks a player each night. They start the next vote with 2 votes against them.']},
-  {id:'be', t:'v', src:'agrou', ready:false, ic:'girl', vi:['Bé Gái','Được hé mắt nhìn trộm khi bầy Sói hành động, nhưng bị bắt gặp là mất mạng.'], en:['Little Girl','May peek while the wolves hunt, but dies if caught.']},
-  {id:'dong', t:'v', src:'agrou', ready:false, ic:'candle', vi:['Thầy Đồng','Mỗi đêm gọi hồn một người đã khuất để hỏi vai trò của họ.'], en:['Medium','Each night calls on one dead player to learn their role.']},
-  {id:'goi', t:'v', src:'design', ready:false, ic:'skull', vi:['Pháp Sư Gọi Hồn','Một lần trong ván, gọi một người đã chết sống lại với vai cũ.'], en:['Necromancer','Once per game, raises one dead player with their old role.']},
-  {id:'thu', t:'v', src:'design', ready:false, ic:'paw', vi:['Người Thuần Thú','Mỗi đêm thả linh thú canh một người. Nếu Sói tấn công người đó, linh thú chết thay một lần.'], en:['Tamer','Sends a spirit beast to guard a player. It dies in their place once if wolves strike.']},
-  {id:'anh', t:'v', src:'agrou', ready:false, ic:'star', vi:['Người Có Tầm Ảnh Hưởng','Nhận nhiệm vụ bí mật mỗi ngày. Hoàn thành thì phiếu hôm sau tính gấp đôi.'], en:['Influencer','Gets a secret daily mission. Completing it doubles their next vote.']},
-  {id:'phao', t:'v', src:'design', ready:false, ic:'bomb', vi:['Thợ Pháo','Nếu bị treo cổ, pháo nổ kéo theo hai người ngồi cạnh.'], en:['Blaster','If hanged, the fireworks go off and take both neighbours too.']},
-  {id:'doc', t:'v', src:'agrou', ready:false, ic:'fist', vi:['Độc Tài','Một lần trong ván, đảo chính giữa buổi bỏ phiếu và tự xử một người. Trúng Sói thì lên làm Trưởng Làng, sai thì tự chết.'], en:['Dictator','Once per game seizes the vote and executes someone alone. Hit a wolf and become Mayor; miss and die.']},
+  {id:'be', t:'v', src:'agrou', ready:true, ic:'girl', vi:['Bé Gái','Được hé mắt nhìn trộm khi bầy Sói hành động, nhưng bị bắt gặp là mất mạng.'], en:['Little Girl','May peek while the wolves hunt, but dies if caught.']},
+  {id:'dong', t:'v', src:'agrou', ready:true, ic:'candle', vi:['Thầy Đồng','Mỗi đêm gọi hồn một người đã khuất để hỏi vai trò của họ.'], en:['Medium','Each night calls on one dead player to learn their role.']},
+  {id:'goi', t:'v', src:'design', ready:true, ic:'skull', vi:['Pháp Sư Gọi Hồn','Một lần trong ván, gọi một người đã chết sống lại với vai cũ.'], en:['Necromancer','Once per game, raises one dead player with their old role.']},
+  {id:'thu', t:'v', src:'design', ready:true, ic:'paw', vi:['Người Thuần Thú','Mỗi đêm thả linh thú canh một người. Nếu Sói tấn công người đó, linh thú chết thay một lần.'], en:['Tamer','Sends a spirit beast to guard a player. It dies in their place once if wolves strike.']},
+  {id:'anh', t:'v', src:'agrou', ready:true, ic:'star', vi:['Người Có Tầm Ảnh Hưởng','Nhận nhiệm vụ bí mật mỗi ngày. Hoàn thành thì phiếu hôm sau tính gấp đôi.'], en:['Influencer','Gets a secret daily mission. Completing it doubles their next vote.']},
+  {id:'phao', t:'v', src:'design', ready:true, ic:'bomb', vi:['Thợ Pháo','Nếu bị treo cổ, pháo nổ kéo theo hai người ngồi cạnh.'], en:['Blaster','If hanged, the fireworks go off and take both neighbours too.']},
+  {id:'doc', t:'v', src:'agrou', ready:true, ic:'fist', vi:['Độc Tài','Một lần trong ván, đảo chính giữa buổi bỏ phiếu và tự xử một người. Trúng Sói thì lên làm Trưởng Làng, sai thì tự chết.'], en:['Dictator','Once per game seizes the vote and executes someone alone. Hit a wolf and become Mayor; miss and die.']},
   {id:'soi', t:'w', src:'agrou', ready:true, ic:'wolf', vi:['Ma Sói','Mỗi đêm cùng bầy chọn một nạn nhân.'], en:['Werewolf','Each night the pack chooses a victim.']},
-  {id:'soiden', t:'w', src:'design', ready:false, ic:'wolf', vi:['Sói Đen','Một lần trong ván, biến nạn nhân thành Sói thay vì giết.'], en:['Black Wolf','Once per game turns the victim into a wolf instead of killing them.']},
-  {id:'suong', t:'w', src:'design', ready:false, ic:'mist', vi:['Sói Sương Mù','Mỗi đêm phủ sương một người. Tiên Tri soi người đó chỉ thấy Dân Làng.'], en:['Mist Wolf','Shrouds a player each night. The Seer sees them as a Villager.']},
-  {id:'gayme', t:'w', src:'agrou', ready:false, ic:'syringe', vi:['Sói Gây Mê','Mỗi đêm gây mê một người. Người đó mất năng lực đêm kế tiếp.'], en:['Anaesthetist Wolf','Sedates a player each night. They lose their next night power.']},
+  {id:'soiden', t:'w', src:'design', ready:true, ic:'wolf', vi:['Sói Đen','Một lần trong ván, biến nạn nhân thành Sói thay vì giết.'], en:['Black Wolf','Once per game turns the victim into a wolf instead of killing them.']},
+  {id:'suong', t:'w', src:'design', ready:true, ic:'mist', vi:['Sói Sương Mù','Mỗi đêm phủ sương một người. Tiên Tri soi người đó chỉ thấy Dân Làng.'], en:['Mist Wolf','Shrouds a player each night. The Seer sees them as a Villager.']},
+  {id:'gayme', t:'w', src:'agrou', ready:true, ic:'syringe', vi:['Sói Gây Mê','Mỗi đêm gây mê một người. Người đó mất năng lực đêm kế tiếp.'], en:['Anaesthetist Wolf','Sedates a player each night. They lose their next night power.']},
   {id:'trang', t:'s', src:'agrou', ready:true, ic:'moon', vi:['Sói Trắng','Săn cùng bầy, nhưng cứ hai đêm được hạ một Sói. Thắng khi còn một mình.'], en:['White Wolf','Hunts with the pack but kills a wolf every second night. Wins alone.']},
   {id:'than', t:'s', src:'agrou', ready:true, ic:'wing', vi:['Thiên Thần','Thắng ngay nếu là người chết đầu tiên của ván.'], en:['Angel','Wins at once if they are the first to die.']},
-  {id:'sat', t:'s', src:'agrou', ready:false, ic:'knife', vi:['Sát Thủ','Mỗi đêm giết một người. Thắng khi là người sống sót cuối cùng.'], en:['Assassin','Kills one player each night. Wins as the last survivor.']},
-  {id:'lua', t:'s', src:'agrou', ready:false, ic:'fire', vi:['Kẻ Phóng Hỏa','Mỗi đêm tưới dầu một người, hoặc châm lửa thiêu tất cả những ai đã bị tưới.'], en:['Pyromaniac','Each night douses a player in oil, or ignites everyone doused.']},
-  {id:'ninja', t:'s', src:'agrou', ready:false, ic:'star4', vi:['Ninja','Mỗi đêm cấy độc một người. Độc phát tác sau hai đêm. Thắng khi còn một mình.'], en:['Ninja','Poisons a player each night; it takes effect two nights later. Wins alone.']},
+  {id:'sat', t:'s', src:'agrou', ready:true, ic:'knife', vi:['Sát Thủ','Mỗi đêm giết một người. Thắng khi là người sống sót cuối cùng.'], en:['Assassin','Kills one player each night. Wins as the last survivor.']},
+  {id:'lua', t:'s', src:'agrou', ready:true, ic:'fire', vi:['Kẻ Phóng Hỏa','Mỗi đêm tưới dầu một người, hoặc châm lửa thiêu tất cả những ai đã bị tưới.'], en:['Pyromaniac','Each night douses a player in oil, or ignites everyone doused.']},
+  {id:'ninja', t:'s', src:'agrou', ready:true, ic:'star4', vi:['Ninja','Mỗi đêm cấy độc một người. Độc phát tác sau hai đêm. Thắng khi còn một mình.'], en:['Ninja','Poisons a player each night; it takes effect two nights later. Wins alone.']},
   {id:'truong', t:'x', src:'agrou', ready:true, ic:'crown', vi:['Trưởng Làng','Được bầu ngày đầu. Phiếu tính đôi, quyết định khi hòa, chết thì chỉ định người kế nhiệm.'], en:['Mayor','Elected on day one. Vote counts double, breaks ties, names a successor on death.']},
   {id:'chet', t:'x', src:'agrou', ready:true, ic:'grave', vi:['Người Đã Khuất','Xem tiếp ván đấu bằng camera hồn ma. Chỉ Thầy Đồng nghe được.'], en:['The Dead','Watch on through the ghost camera. Only the Medium can hear them.']}
 ],
@@ -59,7 +59,7 @@ wins: [
   {t:'w', vi:'Phe Sói thắng khi số Sói bằng hoặc hơn số người còn lại.', en:'Werewolves win when they equal or outnumber everyone else.'},
   {t:'s', vi:'Sói Trắng, Sát Thủ, Ninja, Kẻ Phóng Hỏa thắng khi là người cuối cùng.', en:'White Wolf, Assassin, Ninja and Pyromaniac win as the last one standing.'},
   {t:'s', vi:'Thiên Thần thắng ngay khi là người chết đầu tiên.', en:'The Angel wins at once by dying first.'},
-  {t:'v', vi:'Cặp đôi thắng nếu chỉ còn hai người họ sống sót, kể cả khác phe.', en:'The lovers win if they are the last two alive, even across teams.'},
+  {t:'v', vi:'Cặp đôi thắng nếu chỉ còn hai người họ sống sót. Nếu Thần Tình Yêu ghép hai người khác phe (ví dụ một Sói và một dân làng), họ thành phe thứ ba: không thắng cùng phe cũ, phe cũ cũng không thắng khi họ còn sống, và họ thắng khi chỉ còn họ với nhiều nhất một người khác.', en:'The lovers win if they are the last two alive. If Cupid binds two players from different sides (say a wolf and a villager), they become a third team: they no longer win with their old sides, neither side can win while they live, and they win once at most one other player is left.'},
   {t:'x', vi:'Hòa khi tất cả đều chết.', en:'A draw if everyone is dead.'}
 ],
 rules: [

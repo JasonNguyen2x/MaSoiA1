@@ -19,23 +19,33 @@ const L = {
   err: {noroom: 'Không tìm thấy phòng này.', started: 'Ván đã bắt đầu, chờ ván sau nhé.', full: 'Phòng đã đủ 12 người.', min: 'Cần ít nhất 4 người (có thể thêm bot).', count: 'Tổng số vai phải bằng số người chơi.', wolf: 'Cần ít nhất 1 Sói.', sleep: 'Bạn đang ngủ, không nói được.', night: 'Ban đêm cả làng ngủ, không được chat.', expired: 'Phiên cũ đã hết hạn.', name: 'Nhập tên trước đã.', code: 'Nhập mã phòng 4 chữ.'},
   conn: 'Mất kết nối, đang nối lại…', mic: 'Không bật được mic. Trình duyệt chặn, hoặc trang không chạy trên HTTPS/localhost.', kicked: 'Bạn đã bị mời ra khỏi phòng.',
   night: 'Đêm', day: 'Ngày', reveal: 'Nhận vai', end: 'Kết thúc', lobby: 'Phòng chờ',
-  step: {lovers: 'Cặp đôi', cup: 'Thần Tình Yêu', tien: 'Tiên Tri', soi: 'Bầy Sói', trang: 'Sói Trắng', bao: 'Bảo Vệ', phu: 'Phù Thủy', qua: 'Quạ Đen', dawn: 'Bình minh', mayor: 'Bầu Trưởng Làng', debate: 'Bàn bạc', vote: 'Bỏ phiếu treo cổ', verdict: 'Phán quyết', hunter: 'Thợ Săn nổ súng', successor: 'Chọn Trưởng Làng mới'},
+  step: {suong: 'Sói Sương Mù', dong: 'Thầy Đồng', gayme: 'Sói Gây Mê', thu: 'Người Thuần Thú', sat: 'Sát Thủ', lua: 'Kẻ Phóng Hỏa', ninja: 'Ninja', goi: 'Pháp Sư Gọi Hồn', lovers: 'Cặp đôi', cup: 'Thần Tình Yêu', tien: 'Tiên Tri', soi: 'Bầy Sói', trang: 'Sói Trắng', bao: 'Bảo Vệ', phu: 'Phù Thủy', qua: 'Quạ Đen', dawn: 'Bình minh', mayor: 'Bầu Trưởng Làng', debate: 'Bàn bạc', vote: 'Bỏ phiếu treo cổ', verdict: 'Phán quyết', hunter: 'Thợ Săn nổ súng', successor: 'Chọn Trưởng Làng mới'},
   asleep: 'Bạn đang ngủ', awake: '{x} đang thức…', nightN: 'Đêm {n}',
-  pr: {cup: ['Ghép đôi', 'Chọn 2 người sẽ sống chết có nhau.'], tien: ['Soi vai trò', 'Chọn một người để xem vai thật.'], soi: ['Chọn con mồi', 'Cả bầy cùng chọn, người nhiều phiếu nhất bị cắn. Có thể đổi ý tới khi hết giờ.'],
+  pr: {suong: ['Phủ sương', 'Người này sẽ hiện là Dân Làng nếu Tiên Tri soi đêm nay.'], dong: ['Gọi hồn hỏi chuyện', 'Chọn một người đã khuất để biết vai thật của họ.'],
+   gayme: ['Gây mê', 'Người này mất năng lực vào đêm kế tiếp.'], thu: ['Thả linh thú', 'Nếu Sói cắn người này, linh thú chết thay (chỉ một lần).'],
+   sat: ['Ám sát', 'Chọn một người để giết đêm nay.'], ninja: ['Cấy độc', 'Người này sẽ chết sau hai đêm nữa.'], goi: ['Gọi hồn sống lại', 'Chỉ một lần trong ván: chọn một người đã khuất để hồi sinh.'],
+   lua: ['Tưới dầu hay châm lửa', ''], peek: ['Nhìn trộm', 'Bầy Sói đang thức. Hé mắt thì thấy một con Sói, nhưng có thể bị bắt gặp.'], blocked: ['Bạn bị gây mê', 'Đêm nay bạn không dùng được năng lực.'],
+   coup: ['Đảo chính', 'Một lần trong ván: tự tay xử một người. Trúng phe Sói thì bạn lên làm Trưởng Làng, sai thì bạn chết theo.'],
+   cup: ['Ghép đôi', 'Chọn 2 người sẽ sống chết có nhau.'], tien: ['Soi vai trò', 'Chọn một người để xem vai thật.'], soi: ['Chọn con mồi', 'Cả bầy cùng chọn, người nhiều phiếu nhất bị cắn. Có thể đổi ý tới khi hết giờ.'],
    trang: ['Phản bầy', 'Hạ một Sói, hoặc bỏ qua.'], bao: ['Canh gác', 'Chọn người được che chắn đêm nay. Không được trùng đêm trước.'], phu: ['Pha thuốc', ''], qua: ['Đánh dấu', 'Người này mang sẵn 2 phiếu sáng mai. Có thể bỏ qua.'],
    hunter: ['Nổ súng', 'Bạn đã gục ngã. Chọn một người mang theo.'], successor: ['Người kế nhiệm', 'Chọn Trưởng Làng mới.'], mayor: ['Bầu Trưởng Làng', 'Bấm tên để bầu, đổi ý được tới khi hết giờ.'],
    vote: ['Treo cổ ai?', 'Phiếu Trưởng Làng tính đôi. Người bị Quạ Đen đánh dấu có sẵn 2 phiếu.'], debate: ['Bàn bạc', 'Thảo luận đi! Bấm “Sẵn sàng” nếu muốn bỏ phiếu sớm.']},
+  peekBtn: 'Hé mắt nhìn trộm', sleepBtn: 'Nhắm mắt ngủ tiếp', infect: 'Lây nhiễm thay vì giết (1 lần)', douse: 'Tưới dầu một người:', ignite: 'Châm lửa ({n} người đã bị tưới)', marked: 'Đã cấy độc: {x}', coupBtn: 'Đảo chính',
   bitten: 'Đêm nay Sói cắn: {x}.', noBite: 'Đêm nay không ai bị cắn.', confirm: 'Xác nhận', skip: 'Bỏ qua', save: 'Cứu {x}', poison: 'Đầu độc (chọn người):', noPotion: 'Bạn đã dùng hết thuốc.', ready: 'Sẵn sàng bỏ phiếu',
   done: 'Đã chọn, chờ người khác…', packVotes: 'Phiếu của bầy',
-  log: {night: 'Đêm {n} buông xuống.', day: 'Trời sáng, ngày {n}.', death: '{x} đã chết ({r}). Vai: {role}.', deathHidden: '{x} đã chết ({r}).', quiet: 'Đêm qua không ai chết.', mayor: '{x} là Trưởng Làng.', hang: '{x} bị treo cổ.', nohang: 'Làng không treo ai.', shot: '{a} nổ súng vào {b}.'},
-  reason: {night: 'qua đời trong đêm', kill: 'bị Sói cắn', white: 'bị Sói Trắng hạ', poison: 'trúng độc', love: 'chết theo người yêu', hunt: 'trúng đạn Thợ Săn', vote: 'bị treo cổ'},
-  win: {village: 'Phe Làng chiến thắng!', wolves: 'Phe Sói chiến thắng!', trang: 'Sói Trắng thắng một mình!', than: 'Thiên Thần chiến thắng!', lovers: 'Cặp đôi chiến thắng!', draw: 'Hòa: tất cả đều đã chết.'},
+  log: {night: 'Đêm {n} buông xuống.', day: 'Trời sáng, ngày {n}.', death: '{x} đã chết ({r}). Vai: {role}.', deathHidden: '{x} đã chết ({r}).', quiet: 'Đêm qua không ai chết.', mayor: '{x} là Trưởng Làng.', hang: '{x} bị treo cổ.', nohang: 'Làng không treo ai.', shot: '{a} nổ súng vào {b}.',
+   revive: '{x} đã được gọi hồn sống lại!', beast: 'Đêm qua một linh thú đã hy sinh để cứu người.', boom: '{x} là Thợ Pháo: pháo nổ tung!', coupOk: '{a} đảo chính và xử {b}: đúng là Sói! {a} lên làm Trưởng Làng.', coupFail: '{a} đảo chính và xử {b}, nhưng {b} không phải Sói. {a} phải đền mạng.'},
+  reason: {caught: 'bị Sói bắt gặp', sat: 'bị ám sát', fire: 'chết cháy', ninja: 'trúng độc ninja', coup: 'bị xử trong cuộc đảo chính', boom: 'trúng pháo', night: 'qua đời trong đêm', kill: 'bị Sói cắn', white: 'bị Sói Trắng hạ', poison: 'trúng độc', love: 'chết theo người yêu', hunt: 'trúng đạn Thợ Săn', vote: 'bị treo cổ'},
+  win: {sat: 'Sát Thủ thắng một mình!', lua: 'Kẻ Phóng Hỏa thắng một mình!', ninja: 'Ninja thắng một mình!', village: 'Phe Làng chiến thắng!', wolves: 'Phe Sói chiến thắng!', trang: 'Sói Trắng thắng một mình!', than: 'Thiên Thần chiến thắng!', lovers: 'Cặp đôi chiến thắng!', draw: 'Hòa: tất cả đều đã chết.'},
   loveT: 'Phút hẹn hò', loveS: 'Chỉ hai bạn đọc được. Không ai khác thấy.', lovePh: 'Nói gì với người ấy…', loveEmpty: 'Chào người ấy một câu đi.', loveWith: 'Người ấy: {x}',
   loveH: 'Mũi tên Thần Tình Yêu', loveTxt: 'Bạn và {x} đã bị ghép đôi. Hai bạn sống chết có nhau: một người chết, người kia chết theo. Nếu cuối ván chỉ còn hai bạn sống sót, cả hai cùng thắng, kể cả khi khác phe.', loveOk: 'Đã hiểu', loveWait: 'Đang chờ người ấy…',
   sndOn: 'Âm thanh: Bật', sndOff: 'Âm thanh: Tắt', musOn: 'Nhạc: Bật', musOff: 'Nhạc: Tắt',
   denT: 'Hang Sói', denS: 'Chỉ bầy Sói đọc được. Dân làng và hồn ma không thấy.', denPh: 'Bàn với bầy…', denEmpty: 'Chưa ai lên tiếng. Bàn xem đêm nay cắn ai.', denPack: 'Trong hang: {x}',
   nightLock: 'Ban đêm cả làng ngủ, không được chat.',
-  info: {seer: '{x} là {role}.', lover: 'Bạn và {x} là một cặp đôi.'}, secret: 'Thông tin riêng', pack: 'Bầy của bạn: {x}',
+  coupleWon: '{a} và {b}', loverTag2: 'Cặp đôi',
+  loveThird: 'Hai bạn ở hai phe khác nhau, nên giờ là phe thứ ba: không còn thắng cùng phe cũ, thắng khi chỉ còn hai bạn và nhiều nhất một người khác.',
+  info: {third: 'Cặp đôi khác phe: hai bạn là phe thứ ba, thắng khi chỉ còn hai bạn và nhiều nhất một người khác.', seer: '{x} là {role}.', lover: 'Bạn và {x} là một cặp đôi.', medium: 'Hồn {x} cho biết: họ là {role}.', peek: 'Bạn nhìn trộm thấy {x} là Sói.', caught: 'Bầy Sói bắt gặp {x} đang nhìn trộm.',
+   infected: 'Bạn bị Sói Đen lây nhiễm: từ giờ bạn là Ma Sói.', mission: 'Nhiệm vụ hôm nay: khiến {x} bị treo cổ.', missionOk: 'Nhiệm vụ hoàn thành: phiếu ngày mai của bạn tính đôi.', revived: 'Bạn đã được gọi hồn sống lại.'}, secret: 'Thông tin riêng', pack: 'Bầy của bạn: {x}',
   peek: 'Bấm để xem', revealHint: 'Bấm để đóng. Chỉ mình bạn thấy thẻ này.', micOn: 'Mic bật', micOff: 'Mic tắt', sideT: 'Dân làng', tabLog: 'Diễn biến', tabChat: 'Trò chuyện', chatPh: 'Nhắn gì đó…', send: 'Gửi',
   gfxHi: 'Đồ họa: Cao', gfxLo: 'Đồ họa: Thấp', leave: 'Rời phòng', skipBtn: 'Bỏ qua lượt', again: 'Về phòng chờ', endWait: 'Chờ chủ phòng mở ván mới.', ch: {wolf: 'Sói', dead: 'Hồn ma'}},
  en: {hT: 'Enter the village', nameL: 'Your name', namePh: 'e.g. Long', create: 'Create a room', orT: 'or join a friend’s room', join: 'Join', codeL: 'Room code', copy: 'Copy invite link', copied: 'Invite link copied',
@@ -44,23 +54,33 @@ const L = {
   err: {noroom: 'No room with that code.', started: 'The game has started; wait for the next one.', full: 'The room is full (12).', min: 'At least 4 players needed (bots count).', count: 'Role total must equal player count.', wolf: 'At least one wolf needed.', sleep: 'You are asleep and cannot talk.', night: 'The village sleeps at night: no chatting.', expired: 'Your old session expired.', name: 'Enter a name first.', code: 'Enter the 4-letter room code.'},
   conn: 'Connection lost, reconnecting…', mic: 'Could not turn on the mic. The browser blocked it, or the page is not on HTTPS/localhost.', kicked: 'You were removed from the room.',
   night: 'Night', day: 'Day', reveal: 'Your role', end: 'Game over', lobby: 'Lobby',
-  step: {lovers: 'The lovers', cup: 'Cupid', tien: 'Seer', soi: 'Werewolves', trang: 'White Wolf', bao: 'Guard', phu: 'Witch', qua: 'Raven', dawn: 'Dawn', mayor: 'Mayor election', debate: 'Debate', vote: 'Hanging vote', verdict: 'Verdict', hunter: 'Hunter’s shot', successor: 'New Mayor'},
+  step: {suong: 'Mist Wolf', dong: 'Medium', gayme: 'Anaesthetist Wolf', thu: 'Tamer', sat: 'Assassin', lua: 'Pyromaniac', ninja: 'Ninja', goi: 'Necromancer', lovers: 'The lovers', cup: 'Cupid', tien: 'Seer', soi: 'Werewolves', trang: 'White Wolf', bao: 'Guard', phu: 'Witch', qua: 'Raven', dawn: 'Dawn', mayor: 'Mayor election', debate: 'Debate', vote: 'Hanging vote', verdict: 'Verdict', hunter: 'Hunter’s shot', successor: 'New Mayor'},
   asleep: 'You are asleep', awake: '{x} is awake…', nightN: 'Night {n}',
-  pr: {cup: ['Bind two lovers', 'Pick 2 players who live and die together.'], tien: ['Read a soul', 'Pick a player to see their true role.'], soi: ['Choose the prey', 'The pack votes; most votes is bitten. You can change until time runs out.'],
+  pr: {suong: ['Shroud', 'If the Seer reads this player tonight, they show as a Villager.'], dong: ['Call a spirit', 'Pick a dead player to learn their true role.'],
+   gayme: ['Sedate', 'This player loses their power next night.'], thu: ['Send the spirit beast', 'If wolves bite this player, the beast dies instead (once).'],
+   sat: ['Assassinate', 'Pick a player to kill tonight.'], ninja: ['Poison', 'This player dies two nights from now.'], goi: ['Raise the dead', 'Once per game: bring a dead player back to life.'],
+   lua: ['Douse or ignite', ''], peek: ['Peek', 'The wolves are awake. Peek to see one wolf, but you may be caught.'], blocked: ['You are sedated', 'You cannot use your power tonight.'],
+   coup: ['Coup', 'Once per game: execute someone yourself. Hit a wolf and become Mayor; miss and you die too.'],
+   cup: ['Bind two lovers', 'Pick 2 players who live and die together.'], tien: ['Read a soul', 'Pick a player to see their true role.'], soi: ['Choose the prey', 'The pack votes; most votes is bitten. You can change until time runs out.'],
    trang: ['Turn on the pack', 'Kill a wolf, or pass.'], bao: ['Keep watch', 'Pick who to shield tonight. Not the same as last night.'], phu: ['Brew', ''], qua: ['Mark', 'They start tomorrow’s vote with 2. You may pass.'],
    hunter: ['Last shot', 'You have fallen. Take someone with you.'], successor: ['Successor', 'Choose the new Mayor.'], mayor: ['Elect the Mayor', 'Tap a name to vote; you can change until time runs out.'],
    vote: ['Who hangs?', 'The Mayor’s vote counts double. The Raven’s mark starts on 2.'], debate: ['Debate', 'Talk it out! Tap “Ready” to vote early.']},
+  peekBtn: 'Peek', sleepBtn: 'Keep sleeping', infect: 'Infect instead of kill (once)', douse: 'Douse a player:', ignite: 'Ignite ({n} doused)', marked: 'Poisoned: {x}', coupBtn: 'Coup',
   bitten: 'Tonight the wolves bit: {x}.', noBite: 'Nobody was bitten tonight.', confirm: 'Confirm', skip: 'Pass', save: 'Save {x}', poison: 'Poison (pick a player):', noPotion: 'You have no potions left.', ready: 'Ready to vote',
   done: 'Chosen, waiting for the others…', packVotes: 'Pack votes',
-  log: {night: 'Night {n} falls.', day: 'Day {n} breaks.', death: '{x} died ({r}). Role: {role}.', deathHidden: '{x} died ({r}).', quiet: 'Nobody died last night.', mayor: '{x} is the Mayor.', hang: '{x} was hanged.', nohang: 'The village hangs nobody.', shot: '{a} shot {b}.'},
-  reason: {night: 'in the night', kill: 'bitten by wolves', white: 'slain by the White Wolf', poison: 'poisoned', love: 'of heartbreak', hunt: 'shot by the Hunter', vote: 'hanged'},
-  win: {village: 'The Village wins!', wolves: 'The Werewolves win!', trang: 'The White Wolf wins alone!', than: 'The Angel wins!', lovers: 'The Lovers win!', draw: 'Draw: everyone is dead.'},
+  log: {night: 'Night {n} falls.', day: 'Day {n} breaks.', death: '{x} died ({r}). Role: {role}.', deathHidden: '{x} died ({r}).', quiet: 'Nobody died last night.', mayor: '{x} is the Mayor.', hang: '{x} was hanged.', nohang: 'The village hangs nobody.', shot: '{a} shot {b}.',
+   revive: '{x} was raised from the dead!', beast: 'Last night a spirit beast gave its life to save someone.', boom: '{x} was the Blaster: the fireworks go off!', coupOk: '{a} seized power and executed {b}: a wolf! {a} becomes Mayor.', coupFail: '{a} seized power and executed {b}, who was no wolf. {a} pays with their life.'},
+  reason: {caught: 'caught by the wolves', sat: 'assassinated', fire: 'burned', ninja: 'ninja poison', coup: 'executed in a coup', boom: 'caught in the blast', night: 'in the night', kill: 'bitten by wolves', white: 'slain by the White Wolf', poison: 'poisoned', love: 'of heartbreak', hunt: 'shot by the Hunter', vote: 'hanged'},
+  win: {sat: 'The Assassin wins alone!', lua: 'The Pyromaniac wins alone!', ninja: 'The Ninja wins alone!', village: 'The Village wins!', wolves: 'The Werewolves win!', trang: 'The White Wolf wins alone!', than: 'The Angel wins!', lovers: 'The Lovers win!', draw: 'Draw: everyone is dead.'},
   loveT: 'Lovers’ moment', loveS: 'Only the two of you can read this.', lovePh: 'Say something to your love…', loveEmpty: 'Say hello to your love.', loveWith: 'Your love: {x}',
   loveH: 'Cupid’s arrow', loveTxt: 'You and {x} are now lovers. You live and die together: if one dies, so does the other. If you two are the last alive, you both win, even across teams.', loveOk: 'Got it', loveWait: 'Waiting for your love…',
   sndOn: 'Sound: On', sndOff: 'Sound: Off', musOn: 'Music: On', musOff: 'Music: Off',
   denT: 'Wolf den', denS: 'Only the pack can read this. Villagers and ghosts cannot.', denPh: 'Plot with the pack…', denEmpty: 'Nobody has spoken yet. Decide who to bite tonight.', denPack: 'In the den: {x}',
   nightLock: 'The village sleeps at night: no chatting.',
-  info: {seer: '{x} is the {role}.', lover: 'You and {x} are lovers.'}, secret: 'Private info', pack: 'Your pack: {x}',
+  coupleWon: '{a} and {b}', loverTag2: 'Lovers',
+  loveThird: 'You two come from different sides, so you are now a third team: you no longer win with your old side, once at most one other player is left.',
+  info: {third: 'Cross-side lovers: you are a third team and win once at most one other player is left.', seer: '{x} is the {role}.', lover: 'You and {x} are lovers.', medium: 'The spirit of {x} says: they were the {role}.', peek: 'You peeked: {x} is a wolf.', caught: 'The pack caught {x} peeking.',
+   infected: 'The Black Wolf infected you: you are now a Werewolf.', mission: 'Today\'s mission: get {x} hanged.', missionOk: 'Mission done: your vote counts double tomorrow.', revived: 'You were raised from the dead.'}, secret: 'Private info', pack: 'Your pack: {x}',
   peek: 'Tap to view', revealHint: 'Tap to close. Only you can see this card.', micOn: 'Mic on', micOff: 'Mic off', sideT: 'Villagers', tabLog: 'Story', tabChat: 'Chat', chatPh: 'Say something…', send: 'Send',
   gfxHi: 'Graphics: High', gfxLo: 'Graphics: Low', leave: 'Leave', skipBtn: 'Skip turn', again: 'Back to lobby', endWait: 'Waiting for the host to open a new game.', ch: {wolf: 'Wolves', dead: 'Ghosts'}}
 };
@@ -91,7 +111,7 @@ try { scene = window.THREE && THREE.OrbitControls ? MSScene($('#stage'), $('#c')
 if (scene) { scene.relabel('LÀNG GỐC ĐA'); scene.autoRotate = true; scene.setPlayers([]); scene.view({night: true, dead: new Set()}); }
 
 /* ---------- network ---------- */
-let pauseT = null, ws = null, S = null, me = null, offset = 0, retry = 0, sel = [], witchSave = false, promptKey = '', seatIds = '', prevPhase = null, chats = [], denChats = [], denWasOpen = false, unread = false, leaving = false;
+let pauseT = null, ws = null, S = null, me = null, offset = 0, retry = 0, sel = [], witchSave = false, infectOn = false, promptKey = '', seatIds = '', prevPhase = null, chats = [], denChats = [], denWasOpen = false, unread = false, leaving = false;
 const CFG = window.MS_CONFIG || {};
 const voice = MSVoice(o => send(o), {api: CFG.api || ''});
 const sfx = MSSfx(); sfx.on = store.get('ms_sound', '1') === '1'; sfx.musicOn = store.get('ms_music', '1') === '1';
@@ -147,7 +167,7 @@ function render() {
   clearTimeout(pauseT); if (scene) { if (asleep) pauseT = setTimeout(() => { scene.paused = true; }, 1600); else scene.paused = false; }
   document.body.classList.toggle('ghost', !!(inGame && !me.alive && S.phase !== 'end'));
   if (!inRoom) { $('#prompt').hidden = true; $('#reveal').hidden = true; $('#endScr').hidden = true; if (scene) { scene.setPlayers([]); seatIds = ''; scene.view({night: true, dead: new Set()}); } return; }
-  const key = S.phase + S.n + S.sub; if (key !== promptKey) { promptKey = key; sel = []; witchSave = false; }
+  const key = S.phase + S.n + S.sub; if (key !== promptKey) { promptKey = key; sel = []; witchSave = false; infectOn = false; }
   if (S.phase === 'lobby') {
     // back from a finished game: close every in-game overlay, otherwise the end screen keeps covering the lobby
     $('#endScr').hidden = true; $('#reveal').hidden = true; $('#prompt').hidden = true; $('#prompt').innerHTML = '';
@@ -188,7 +208,7 @@ function renderLobby() {
   $('#comp').innerHTML = S.playable.map(id => { const c = roles[id] || 0, multi = id === 'dan' || id === 'soi';
     return `<div class="crow${c ? ' on' : ''}" style="--t:${rCol(id)}"><span class="mini">${svg(id)}</span><div><b>${esc(rName(id))}</b><small>${esc(D.teams[ROLE[id].t][lang])}</small></div>
       <div class="step"><button data-r="${id}" data-d="-1" ${!host || !c ? 'disabled' : ''} aria-label="−">−</button><span>${c}</span><button data-r="${id}" data-d="1" ${!host || (!multi && c >= 1) || total >= 12 ? 'disabled' : ''} aria-label="+">+</button></div></div>`; }).join('')
-    + `<p class="later">${esc(fmt(t('later'), {x: D.roles.filter(r => !r.ready).map(r => r[lang][0]).join(', ')}))}</p>`;
+    + (D.roles.some(r => !r.ready) ? `<p class="later">${esc(fmt(t('later'), {x: D.roles.filter(r => !r.ready).map(r => r[lang][0]).join(', ')}))}</p>` : '');
   const cc = $('#compCount'); cc.textContent = `${total} / ${n}`; cc.className = 'count ' + (total === n ? 'good' : 'bad');
   const tm = (k, v) => `<label>${t(k)}<input type="number" min="10" max="600" value="${v}" data-tm="${k}" ${host ? '' : 'disabled'}></label>`;
   $('#timers').innerHTML = tm('stepSec', S.setup.stepSec) + tm('debateSec', S.setup.debateSec) + tm('voteSec', S.setup.voteSec);
@@ -231,7 +251,10 @@ function renderGame() {
   // end
   $('#endScr').hidden = ph !== 'end';
   if (ph === 'end') { $('#endT').textContent = t('win')[S.winner] || '';
-    $('#endList').innerHTML = S.players.map(p => `<li class="${p.alive ? '' : 'dead'}"><span class="nm">${esc(p.name)}</span><span class="right"><span class="tag role" style="--t:${rCol(p.role)}">${esc(rName(p.role))}</span></span></li>`).join('');
+    // the couple is revealed at the end; when the lovers win, their two names stand out in red
+    const couple = S.couple || [], loveWin = S.winner === 'lovers' && couple.length === 2, ew = $('#endWin');
+    ew.hidden = !loveWin; if (loveWin) ew.innerHTML = `<span class="hrt" aria-hidden="true">♥</span>${fmt(esc(t('coupleWon')), {a: `<b class="red">${nm(couple[0])}</b>`, b: `<b class="red">${nm(couple[1])}</b>`})}<span class="hrt" aria-hidden="true">♥</span>`;
+    $('#endList').innerHTML = S.players.map(p => { const lv = couple.includes(p.id); return `<li class="${p.alive ? '' : 'dead'}"><span class="nm${lv && loveWin ? ' red' : ''}">${esc(p.name)}</span><span class="right">${lv ? `<span class="tag">♥ ${esc(t('loverTag2'))}</span>` : ''}<span class="tag role" style="--t:${rCol(p.role)}">${esc(rName(p.role))}</span></span></li>`; }).join('');
     $('#againBtn').hidden = !me.host; $('#endWait').hidden = me.host; }
   renderPrompt();
 }
@@ -244,6 +267,8 @@ function logLine(e) {
   if (k === 'mayor' || k === 'hang') return `<li>${fmt(esc(g[k]), {x: `<b>${nm(e[1])}</b>`})}</li>`;
   if (k === 'shot') return `<li>${fmt(esc(g.shot), {a: `<b>${nm(e[1])}</b>`, b: `<b>${nm(e[2])}</b>`})}</li>`;
   if (k === 'win') return `<li class="big">${esc(t('win')[e[1]])}</li>`;
+  if (k === 'revive' || k === 'boom') return `<li class="big">${fmt(esc(g[k]), {x: `<b>${nm(e[1])}</b>`})}</li>`;
+  if (k === 'coup') return `<li class="big">${fmt(esc(e[3] ? g.coupOk : g.coupFail), {a: `<b>${nm(e[1])}</b>`, b: `<b>${nm(e[2])}</b>`})}</li>`;
   return `<li>${esc(g[k] || k)}</li>`;
 }
 function renderDen() {
@@ -263,8 +288,11 @@ function renderChat() {
 function renderPrompt() {
   const box = $('#prompt'), p = me.prompt, pr = t('pr');
   if (S.phase === 'day' && S.sub === 'debate' && me.alive) {
-    const mine = byId(me.id) || {};
-    box.hidden = false; box.innerHTML = `<h3>${pr.debate[0]}</h3><p>${pr.debate[1]}</p><div class="prow"><button class="btn" data-ready aria-pressed="${!!mine.ready}">${t('ready')}</button></div>`; return;
+    const mine = byId(me.id) || {}, coup = p && p.kind === 'coup';
+    box.hidden = false; box.innerHTML = `<h3>${pr.debate[0]}</h3><p>${pr.debate[1]}</p><div class="prow"><button class="btn" data-ready aria-pressed="${!!mine.ready}">${t('ready')}</button></div>`
+      // the Dictator's one-time coup sits under the debate
+      + (coup ? `<hr class="sep"><h3>${esc(pr.coup[0])}</h3><p>${esc(pr.coup[1])}</p><div class="tgts">${p.options.map(id => `<button class="tgt" data-t="${esc(id)}" aria-pressed="${sel.includes(id)}">${nm(id)}</button>`).join('')}</div><div class="prow"><button class="btn main" data-coup ${sel.length === 1 ? '' : 'disabled'}>${esc(t('coupBtn'))}</button></div>` : '');
+    return;
   }
   if (!p || (S.phase !== 'night' && S.phase !== 'day')) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
@@ -276,9 +304,17 @@ function renderPrompt() {
   }
   if (p.kind === 'lovers') {
     box.innerHTML = `<div class="lovebox"><div class="hearts" aria-hidden="true">♥</div><h3>${esc(t('loveH'))}</h3><p>${fmt(esc(t('loveTxt')), {x: `<b>${nm(p.partner)}</b>`})}</p>`
+      + (p.mixed ? `<p class="third">${esc(t('loveThird'))}</p>` : '')
       + `<div class="prow">${p.done ? `<span class="muted">${esc(t('loveWait'))}</span>` : `<button class="btn lovebtn" data-ok>${esc(t('loveOk'))}</button>`}</div></div>`; return;
   }
-  if (p.done) { box.innerHTML = `<h3>${title}</h3><p>${t('done')}</p>` + (p.votes ? packVotes(p) : ''); return; }
+  if (p.kind === 'blocked') { box.innerHTML = `<h3>${esc(pr.blocked[0])}</h3><p>${esc(pr.blocked[1])}</p>`; return; }
+  if (p.done) { box.innerHTML = `<h3>${p.kind === 'peek' ? esc(pr.peek[0]) : title}</h3><p>${t('done')}</p>` + (p.votes ? packVotes(p) : ''); return; }
+  if (p.kind === 'peek') { box.innerHTML = `<h3>${esc(pr.peek[0])}</h3><p>${esc(pr.peek[1])}</p><div class="prow"><button class="btn main" data-peek="1">${esc(t('peekBtn'))}</button><button class="btn" data-peek="0">${esc(t('sleepBtn'))}</button></div>`; return; }
+  if (p.kind === 'lua') {
+    box.innerHTML = `<h3>${esc(pr.lua[0])}</h3><p>${esc(t('douse'))}</p><div class="tgts">${p.options.map(id => chip(id, sel.includes(id))).join('')}</div>`
+      + (p.doused.length ? `<p class="muted">${esc(fmt(t('marked'), {x: p.doused.map(id => (byId(id) || {}).name).join(', ')}))}</p>` : '')
+      + `<div class="prow"><button class="btn main" data-confirm ${sel.length === 1 ? '' : 'disabled'}>${t('confirm')}</button>${p.canIgnite ? `<button class="btn" data-ignite>${esc(fmt(t('ignite'), {n: p.doused.length}))}</button>` : ''}<button class="btn" data-skip>${t('skip')}</button></div>`; return;
+  }
   if (p.kind === 'witch') {
     const v = p.victim;
     box.innerHTML = `<h3>${title}</h3><p>${v ? fmt(esc(t('bitten')), {x: `<b>${nm(v)}</b>`}) : t('noBite')}</p>
@@ -289,6 +325,8 @@ function renderPrompt() {
   }
   box.innerHTML = `<h3>${title}</h3><p>${desc}</p><div class="tgts">${p.options.map(id => chip(id, sel.includes(id))).join('')}</div>`
     + (p.votes ? packVotes(p) : '')
+    + (p.marked && p.marked.length ? `<p class="muted">${esc(fmt(t('marked'), {x: p.marked.map(id => (byId(id) || {}).name).join(', ')}))}</p>` : '')
+    + (p.canInfect ? `<div class="prow" style="margin-bottom:10px"><button class="btn" data-infect aria-pressed="${infectOn}">${esc(t('infect'))}</button></div>` : '')
     + `<div class="prow"><button class="btn main" data-confirm ${sel.length >= p.min && sel.length <= p.max ? '' : 'disabled'}>${t('confirm')}</button>${p.skip ? `<button class="btn" data-skip>${t('skip')}</button>` : ''}</div>`;
 }
 function packVotes(p) { const v = Object.entries(p.votes || {}); if (!v.length) return ''; return `<p class="muted">${t('packVotes')}: ${v.map(([w, tg]) => `${nm(w)} → ${nm(tg)}`).join(', ')}</p>`; }
@@ -296,7 +334,7 @@ function toggleTarget(id) {
   const p = me && me.prompt; if (!p || !p.options.includes(id)) return;
   if (p.kind === 'vote') { send({t: 'act', targets: [id]}); return; }
   if (p.done) return;
-  const max = p.kind === 'witch' ? 1 : p.max;
+  const max = p.kind === 'witch' || p.kind === 'lua' || p.kind === 'coup' ? 1 : p.max;
   if (sel.includes(id)) sel = sel.filter(x => x !== id); else { sel.push(id); if (sel.length > max) sel.shift(); }
   renderPrompt(); renderScene();
 }
@@ -363,10 +401,14 @@ $('#copyBtn').onclick = async () => { const url = location.origin + '/?r=' + S.c
 $('#prompt').onclick = e => {
   const tg = e.target.closest('[data-t]'); if (tg) return toggleTarget(tg.dataset.t);
   if (e.target.closest('[data-save]')) { witchSave = !witchSave; return renderPrompt(); }
+  if (e.target.closest('[data-infect]')) { infectOn = !infectOn; return renderPrompt(); }
+  const pk = e.target.closest('[data-peek]'); if (pk) return send({t: 'act', peek: pk.dataset.peek === '1'});
+  if (e.target.closest('[data-ignite]')) return send({t: 'act', ignite: true});
+  if (e.target.closest('[data-coup]')) return send({t: 'act', targets: sel.slice(0, 1)});
   if (e.target.closest('[data-ok]')) return send({t: 'act', ok: true});
   if (e.target.closest('[data-skip]')) return send({t: 'act', skip: true});
   if (e.target.closest('[data-ready]')) { const mine = byId(me.id) || {}; return send({t: 'ready', on: !mine.ready}); }
-  if (e.target.closest('[data-confirm]')) send({t: 'act', targets: sel, save: witchSave});
+  if (e.target.closest('[data-confirm]')) send({t: 'act', targets: sel, save: witchSave, infect: infectOn});
 };
 $('#myCard').onclick = () => { if (!me || !me.role) return; $('#bigCard').innerHTML = card(me.role); $('#flip').classList.add('open'); $('#reveal').hidden = false; };
 $('#reveal').onclick = () => { $('#reveal').hidden = true; };
@@ -397,7 +439,7 @@ $('#denForm').onsubmit = e => { e.preventDefault(); const v = $('#denIn').value.
 $('#chatForm').onsubmit = e => { e.preventDefault(); const v = $('#chatIn').value.trim(); if (v) { send({t: 'chat', text: v}); $('#chatIn').value = ''; } };
 document.addEventListener('click', () => { voice.unlock(); sfx.unlock(); }, {once: true});
 
-window.MS_DEBUG = {voice, get state() { return S; }, get scene() { return scene; }}; // for testing in the console
+window.MS_DEBUG = {voice, send, onState, get state() { return S; }, get scene() { return scene; }}; // for testing in the console
 /* ---------- boot ---------- */
 $('#nameIn').value = store.get('ms_name', '');
 const qr = new URLSearchParams(location.search).get('r'); if (qr) $('#codeIn').value = qr.toUpperCase().slice(0, 4);

@@ -110,6 +110,7 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
 .tgt[aria-pressed=true]{border-color:var(--gold);background:rgba(255,181,71,.2)}
 .tgt .vc{font-size:12px;padding:2px 7px;border-radius:999px;background:var(--red);color:#fff;font-variant-numeric:tabular-nums}
 .tgt.victim{border-color:var(--red)}
+hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0 12px}
 .prow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
 /* wolf den: private night chat for the pack */
@@ -137,6 +138,7 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
 .lovebox{text-align:center}
 .lovebox .hearts{font-size:44px;line-height:1;color:#ff5c8a;text-shadow:0 0 18px rgba(255,92,138,.7);animation:beat 1.2s ease-in-out infinite}
 .lovebox b{color:#ff9fbb}
+.lovebox .third{background:rgba(255,92,138,.16);border:1px solid rgba(255,92,138,.45);border-radius:12px;padding:8px 12px;color:#ffd0de}
 .lovebox .prow{justify-content:center}
 .btn.lovebtn{background:#d9466f;border-color:#d9466f;color:#fff}
 @keyframes beat{15%{transform:scale(1.18)}30%{transform:scale(1)}45%{transform:scale(1.12)}}
@@ -168,7 +170,11 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
 .back{background:repeating-linear-gradient(45deg,#7a1f14 0 14px,#8c2a1c 14px 28px);border:3px solid #f2c766;display:grid;place-items:center}
 .backart{font:800 72px Lexend,sans-serif;color:#f2c766;border:3px solid #f2c766;border-radius:50%;width:60%;aspect-ratio:1;display:grid;place-items:center;background:#5a160e}
 .endbox{width:min(560px,100%);padding:24px;max-height:85vh;overflow:auto}
-.endbox h2{font-size:32px;margin-bottom:14px}
+.endbox h2{font-size:32px;margin-bottom:8px}
+/* the winning couple, named in red */
+.endwin{margin:0 0 14px;font-size:20px;font-weight:600}
+.endwin .red,.plist .red{color:#ff4d5e;font-weight:800;text-shadow:0 0 14px rgba(255,77,94,.45)}
+.endwin .hrt{color:#ff5c8a;margin:0 6px}
 
 /* night veil: asleep players see nothing */
 #veil{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity 1.4s ease;display:grid;place-items:center;
