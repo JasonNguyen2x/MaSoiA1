@@ -94,7 +94,46 @@ const L = {
   peek: 'Tap to view', revealHint: 'Tap to close. Only you can see this card.', micOn: 'Mic on', micOff: 'Mic off', sideT: 'Villagers', tabLog: 'Story', tabChat: 'Chat', chatPh: 'Say something…', send: 'Send',
   gfxHi: 'Graphics: High', gfxLo: 'Graphics: Low', leave: 'Leave', skipBtn: 'Skip turn', again: 'Back to lobby', endWait: 'Waiting for the host to open a new game.', ch: {wolf: 'Wolves', dead: 'Ghosts'}}
 };
+/* Artifact mode strings ({c} = a card name, {x}/{y} = players, {role} = a role) */
+Object.assign(L.vi, {modeT: 'Chế độ chơi', artListT: 'Các lá Artifact', artYellow: 'Vàng', artGreen: 'Xanh lá', artMine: 'Artifact của bạn',
+  artSt: {ready: 'Chưa dùng', active: 'Đang có hiệu lực', used: 'Đã dùng', denied: 'Đã bị hủy'}, artPlay: 'Đánh lá này', artHint: 'Chỉ đánh được lúc bàn bạc buổi sáng. Không ai biết bạn đã đánh.',
+  artRod: 'Bạn đã chết: dùng Gậy Tái Sinh để quay lại cuộc chơi.', artForcedH: 'Bạn bị buộc lật Artifact', artForced: 'Hồng Ngọc Định Mệnh buộc bạn đánh lá này ngay. Hết giờ bàn bạc sẽ chọn ngẫu nhiên.',
+  artBowH: 'Cung Săn nhắm vào bạn', artBow: 'Có người đã bắn Cung Săn vào bạn. Bạn phải chọn một người khác bị loại. Hết giờ bàn bạc sẽ chọn ngẫu nhiên.', artBowBtn: 'Loại người này',
+  artPassH: 'Trao Bùa Hộ Mệnh', artPass: 'Bạn phải trao bùa cho một người chưa từng giữ. Hết giờ bàn bạc sẽ trao ngẫu nhiên.', artPassBtn: 'Trao bùa',
+  artShieldH: 'Khiên Hộ Vệ', artShield: 'Chọn người được che chắn khỏi Sói đêm nay (không trùng đêm trước).', artShieldBtn: 'Che chắn', artShieldNow: 'Đêm nay che chắn: {x}',
+  artAmulet: 'Bạn đang giữ Bùa Hộ Mệnh.', artPick: 'Chọn {n} người (theo thứ tự bấm).', artExtra: 'Năng lực thêm: {x}', artClaw: 'Bạn thuộc phe Sói (Móng Vuốt).'});
+Object.assign(L.en, {modeT: 'Game mode', artListT: 'The Artifact cards', artYellow: 'Yellow', artGreen: 'Green', artMine: 'Your artifact',
+  artSt: {ready: 'Unused', active: 'In effect', used: 'Used', denied: 'Cancelled'}, artPlay: 'Play this card', artHint: 'Playable only during the morning debate. Nobody learns that you played it.',
+  artRod: 'You are dead: use the Rod of Reincarnation to come back.', artForcedH: 'You are forced to play your artifact', artForced: 'The Ruby of Kismet forces you to play this card now. When the debate ends it is played at random.',
+  artBowH: 'The Bow is aimed at you', artBow: 'Someone drew the Bow of Hunting on you. You must choose someone else to eliminate. When the debate ends a random player is chosen.', artBowBtn: 'Eliminate',
+  artPassH: 'Pass the Amulet', artPass: 'You must pass the amulet to someone who never held it. When the debate ends it goes to someone at random.', artPassBtn: 'Pass the amulet',
+  artShieldH: 'Shield of the Bodyguard', artShield: 'Pick who is shielded from the wolves tonight (not the same as last night).', artShieldBtn: 'Shield', artShieldNow: 'Shielded tonight: {x}',
+  artAmulet: 'You hold the Amulet of Protection.', artPick: 'Pick {n} (in the order you tap).', artExtra: 'Extra power: {x}', artClaw: 'You are on the wolf side (Claw).'});
+Object.assign(L.vi.info, {artOn: '{c} đã có hiệu lực.', ringY: 'Nhẫn Chân Lý: {x} là phe Sói.', ringN: 'Nhẫn Chân Lý: {x} không phải phe Sói.', staff: 'Quyền Trượng: {x} là {role}.',
+  cauldY: 'Vạc Phù Thủy: {x} là Dân Làng thường.', cauldN: 'Vạc Phù Thủy: {x} không phải Dân Làng thường.', mirror: 'Gương Nhân Bản: {x} là {role}.', mirrorGain: 'Bạn có thêm năng lực của {role}.',
+  stone: 'Đá Biến Đổi: vai mới của bạn là {role}.', claw: 'Móng Vuốt: bạn đã gia nhập bầy Sói.', artDone: 'Bạn đã dùng {c} lên {x}.', rod: 'Gậy Tái Sinh: bạn sống lại với vai {role}.',
+  amulet: 'Bạn giữ Bùa Hộ Mệnh: không thể chết. Từ sáng mai phải trao cho người khác.', shieldOn: 'Khiên Hộ Vệ che chắn {x} đêm nay.', cloak: 'Áo Choàng: bạn không thể bị loại vào ban ngày.',
+  bowed: 'Có người bắn Cung Săn vào bạn: bạn phải chọn một người bị loại.', bowShot: 'Bạn đã chọn {x} bị loại.', orbMiss: 'Quả Cầu: {x} và {y} không cùng là Sói. Bạn bị loại.',
+  rubyDone: 'Hồng Ngọc: buộc {x} rồi {y} lật Artifact.', denyHit: 'Kim Cương: đã hủy {c} của {x}.', denied: '{c} của bạn đã bị hủy.', denyMiss: 'Kim Cương: {x} không có Artifact nào đang hiệu lực.',
+  forced: 'Bạn bị buộc lật {c}.', amuletGone: 'Bùa Hộ Mệnh tan biến: không còn ai chưa từng giữ.', amuletGave: 'Bạn đã trao Bùa Hộ Mệnh cho {x}.', amuletGot: 'Bạn nhận được Bùa Hộ Mệnh: không thể chết. Sáng mai phải trao cho người khác.',
+  eye: 'Con Mắt Thấu Thị: đêm qua Tiên Tri soi {x}.', diaryY: 'Nhật Ký: {x} đã thức dậy đêm qua.', diaryN: 'Nhật Ký: {x} ngủ yên đêm qua.'});
+Object.assign(L.en.info, {artOn: '{c} is now in effect.', ringY: 'Ring of Truth: {x} is on the wolf side.', ringN: 'Ring of Truth: {x} is not on the wolf side.', staff: 'Staff: {x} is the {role}.',
+  cauldY: 'Cauldron: {x} is a plain Villager.', cauldN: 'Cauldron: {x} is not a plain Villager.', mirror: 'Mirror: {x} is the {role}.', mirrorGain: 'You gain the power of the {role}.',
+  stone: 'Stone of Alteration: your new role is {role}.', claw: 'Claw: you joined the pack.', artDone: 'You used the {c} on {x}.', rod: 'Rod of Reincarnation: you are back as the {role}.',
+  amulet: 'You hold the Amulet of Protection: you cannot die. From tomorrow morning you must pass it on.', shieldOn: 'The Shield protects {x} tonight.', cloak: 'Cloak: you cannot be eliminated during the day.',
+  bowed: 'Someone drew the Bow on you: you must pick a player to eliminate.', bowShot: 'You chose {x} to fall.', orbMiss: 'Orb: {x} and {y} are not both wolves. You are eliminated.',
+  rubyDone: 'Ruby: {x}, then {y}, are forced to play their artifact.', denyHit: 'Diamond: cancelled the {c} of {x}.', denied: 'Your {c} was cancelled.', denyMiss: 'Diamond: {x} has no artifact in effect.',
+  forced: 'You are forced to play the {c}.', amuletGone: 'The Amulet fades: everyone alive has held it.', amuletGave: 'You passed the Amulet to {x}.', amuletGot: 'You received the Amulet of Protection: you cannot die. Tomorrow morning you must pass it on.',
+  eye: 'Eye of the Beholder: last night the Seer read {x}.', diaryY: 'Diary: {x} woke up last night.', diaryN: 'Diary: {x} slept through last night.'});
+Object.assign(L.vi.log, {spared: '{x} thoát chết một cách bí ẩn!', spear: '{x} bị Thương Phẫn Nộ đâm. Vai thật: {role}.', orb: 'Quả Cầu Phán Đoán đã vạch mặt hai con Sói!', back: '{x} đã trở lại cuộc chơi!'});
+Object.assign(L.en.log, {spared: '{x} escaped death mysteriously!', spear: '{x} was struck by the Spear of Fury. True role: {role}.', orb: 'The Orb of Speculation exposed two wolves!', back: '{x} has returned to the game!'});
+L.vi.reason.art = 'bị một Artifact loại'; L.en.reason.art = 'eliminated by an artifact';
+L.vi.pr.blockedArt = ['Bạn mất năng lực', 'Một Artifact đang vô hiệu hóa năng lực vai trò của bạn.']; L.en.pr.blockedArt = ['Your power is gone', 'An artifact has switched off your role power.'];
 const t = k => L[lang][k];
+const ART = Object.fromEntries((D.artifacts || []).map(a => [a.id, a]));
+const aName = id => ART[id] ? ART[id][lang][0] : '';
+const aCol = id => ART[id] && ART[id].g ? '#4cc36b' : '#e8b931';
+const aCard = (id, state) => ART[id] ? `<div class="acard" style="--a:${aCol(id)}"><b>${esc(aName(id))} · ${esc(ART[id].g ? t('artGreen') : t('artYellow'))}${state ? ` · ${esc(t('artSt')[state] || '')}` : ''}</b><small>${esc(ART[id][lang][1])}</small></div>` : '';
 const ICON = {
  dan: '<path d="M6 26 24 10l18 16Z"/><circle cx="24" cy="33" r="7"/>', eye: '<path d="M4 24c6-9 13-13 20-13s14 4 20 13c-6 9-13 13-20 13S10 33 4 24Z"/><circle cx="24" cy="24" r="6"/>',
  potion: '<path d="M19 6h10M20 6v10L10 36a5 5 0 0 0 4 7h20a5 5 0 0 0 4-7L28 16V6"/><path d="M14 30h20"/>', gun: '<path d="M4 24h30l4-4h6v6h-8l-4 4H20l-3 8h-7l3-8H4Z"/>',
@@ -124,7 +163,7 @@ if (scene) { scene.relabel('LÀNG GỐC ĐA'); scene.autoRotate = true; scene.se
 
 /* ---------- network ---------- */
 const infoOpen = new Set(); // lobby: which role explanations are unfolded
-let pauseT = null, ws = null, S = null, me = null, offset = 0, retry = 0, sel = [], witchSave = false, infectOn = false, promptKey = '', seatIds = '', prevPhase = null, chats = [], denChats = [], denWasOpen = false, unread = false, leaving = false;
+let artSel = {}, pauseT = null, ws = null, S = null, me = null, offset = 0, retry = 0, sel = [], witchSave = false, infectOn = false, promptKey = '', seatIds = '', prevPhase = null, chats = [], denChats = [], denWasOpen = false, unread = false, leaving = false;
 const CFG = window.MS_CONFIG || {};
 const voice = MSVoice(o => send(o), {api: CFG.api || ''});
 const sfx = MSSfx(); sfx.on = store.get('ms_sound', '1') === '1'; sfx.musicOn = store.get('ms_music', '1') === '1';
@@ -180,7 +219,7 @@ function render() {
   clearTimeout(pauseT); if (scene) { if (asleep) pauseT = setTimeout(() => { scene.paused = true; }, 1600); else scene.paused = false; }
   document.body.classList.toggle('ghost', !!(inGame && !me.alive && S.phase !== 'end'));
   if (!inRoom) { $('#prompt').hidden = true; $('#reveal').hidden = true; $('#endScr').hidden = true; if (scene) { scene.setPlayers([]); seatIds = ''; scene.view({night: true, dead: new Set()}); } return; }
-  const key = S.phase + S.n + S.sub; if (key !== promptKey) { promptKey = key; sel = []; witchSave = false; infectOn = false; }
+  const key = S.phase + S.n + S.sub; if (key !== promptKey) { promptKey = key; sel = []; artSel = {}; witchSave = false; infectOn = false; }
   if (S.phase === 'lobby') {
     // back from a finished game: close every in-game overlay, otherwise the end screen keeps covering the lobby
     $('#endScr').hidden = true; $('#reveal').hidden = true; $('#prompt').hidden = true; $('#prompt').innerHTML = '';
@@ -229,12 +268,16 @@ function renderLobby() {
   const cc = $('#compCount'); cc.textContent = `${total} / ${n}`; cc.className = 'count ' + (total === n ? 'good' : 'bad');
   const tm = (k, v) => `<label>${t(k)}<input type="number" min="${k === 'lastSec' ? 5 : 10}" max="600" value="${v}" data-tm="${k}" ${host ? '' : 'disabled'}></label>`;
   $('#timers').innerHTML = tm('stepSec', S.setup.stepSec) + tm('debateSec', S.setup.debateSec) + tm('voteSec', S.setup.voteSec) + tm('lastSec', S.setup.lastSec);
+  // game mode: Standard or Artifact (host picks; everyone sees the cards in play)
+  const mode = S.setup.mode || 'standard';
+  $('#modeBox').innerHTML = `<h3>${esc(t('modeT'))}</h3><div class="seg">${['standard', 'artifact'].map(m => `<button class="btn" data-mode="${m}" aria-pressed="${mode === m}" ${host ? '' : 'disabled'}>${esc(D.modes[m][lang][0])}</button>`).join('')}</div><p>${esc(D.modes[mode][lang][1])}</p>`
+    + (mode === 'artifact' ? `<h3>${esc(t('artListT'))}</h3><ul class="artlist">${D.artifacts.map(a => `<li style="--a:${aCol(a.id)}"><b>${esc(a[lang][0])}</b> · ${esc(a.g ? t('artGreen') : t('artYellow'))}<br>${esc(a[lang][1])}</li>`).join('')}</ul>` : '');
   $('#startBtn').hidden = !host; $('#startBtn').disabled = !(n >= 4 && total === n && ((roles.soi || 0) + (roles.trang || 0)) > 0);
   $('#waitHost').textContent = host ? '' : t('waitHost');
 }
-function sendSetup(roles) {
+function sendSetup(roles, mode) {
   const tm = k => +($(`[data-tm="${k}"]`) || {}).value || S.setup[k];
-  send({t: 'setup', roles: roles || S.setup.roles, stepSec: tm('stepSec'), debateSec: tm('debateSec'), voteSec: tm('voteSec'), lastSec: tm('lastSec')});
+  send({t: 'setup', mode: mode || S.setup.mode, roles: roles || S.setup.roles, stepSec: tm('stepSec'), debateSec: tm('debateSec'), voteSec: tm('voteSec'), lastSec: tm('lastSec')});
 }
 
 function renderGame() {
@@ -257,13 +300,13 @@ function renderGame() {
   $('#gPlayers').innerHTML = S.players.map(p => { const role = p.role ? `<span class="tag role" style="--t:${rCol(p.role)}">${esc(rName(p.role))}</span>` : '';
     return `<li class="${p.id === me.id ? 'me' : ''}${p.alive ? '' : ' dead'}" data-id="${esc(p.id)}"><span class="sp"></span><span class="nm">${esc(p.name)}</span>
       <span class="right">${S.mayor === p.id ? `<span class="tag">${t('mayorTag')}</span>` : ''}${lovers.has(p.id) && p.id !== me.id ? `<span class="tag">${t('loverTag')}</span>` : ''}${S.sub === 'debate' && p.ready ? `<span class="tag">${t('readyTag')}</span>` : ''}${tally.count[p.id] ? `<span class="tag">${tally.count[p.id]}</span>` : ''}${role}${p.online ? '' : `<span class="off">${t('offline')}</span>`}</span></li>`; }).join('')
-    + (me.info.length || me.pack ? `<li class="sys" style="display:block;background:transparent"><b>${t('secret')}</b><br>${me.pack ? esc(fmt(t('pack'), {x: me.pack.map(id => byId(id) ? byId(id).name : '?').join(', ')})) + '<br>' : ''}${me.info.map(i => esc(fmt(t('info')[i.k], {x: byId(i.id) ? byId(i.id).name : '?', role: rName(i.role)}))).join('<br>')}</li>` : '');
+    + (me.info.length || me.pack || me.art ? `<li class="sys" style="display:block;background:transparent"><b>${t('secret')}</b><br>${artLine()}${me.pack ? esc(fmt(t('pack'), {x: me.pack.map(id => byId(id) ? byId(id).name : '?').join(', ')})) + '<br>' : ''}${me.info.filter(i => t('info')[i.k]).map(i => esc(fmt(t('info')[i.k], {x: pn(i.id), y: pn(i.y), role: rName(i.role), c: aName(i.c)}))).join('<br>')}</li>` : '');
   // log
   $('#logList').innerHTML = S.log.map(e => logLine(e)).join(''); $('#logList').scrollTop = 1e6;
   // my card
   if (me.role) $('#myCard').innerHTML = card(me.role);
   // reveal overlay
-  if (ph === 'reveal' && prevPhase !== 'reveal') { $('#bigCard').innerHTML = card(me.role); $('#reveal').hidden = false; $('#flip').classList.remove('open'); setTimeout(() => $('#flip').classList.add('open'), 500); }
+  if (ph === 'reveal' && prevPhase !== 'reveal') { $('#bigCard').innerHTML = card(me.role); $('#revealArt').innerHTML = me.art ? aCard(me.art.card) : ''; $('#reveal').hidden = false; $('#flip').classList.remove('open'); setTimeout(() => $('#flip').classList.add('open'), 500); }
   if (ph !== 'reveal' && prevPhase === 'reveal') $('#reveal').hidden = true;
   // end
   $('#endScr').hidden = ph !== 'end';
@@ -271,7 +314,7 @@ function renderGame() {
     // the couple is revealed at the end; when the lovers win, their two names stand out in red
     const couple = S.couple || [], loveWin = S.winner === 'lovers' && couple.length === 2, ew = $('#endWin');
     ew.hidden = !loveWin; if (loveWin) ew.innerHTML = `<span class="hrt" aria-hidden="true">♥</span>${fmt(esc(t('coupleWon')), {a: `<b class="red">${nm(couple[0])}</b>`, b: `<b class="red">${nm(couple[1])}</b>`})}<span class="hrt" aria-hidden="true">♥</span>`;
-    $('#endList').innerHTML = S.players.map(p => { const lv = couple.includes(p.id); return `<li class="${p.alive ? '' : 'dead'}"><span class="nm${lv && loveWin ? ' red' : ''}">${esc(p.name)}</span><span class="right">${lv ? `<span class="tag">♥ ${esc(t('loverTag2'))}</span>` : ''}<span class="tag role" style="--t:${rCol(p.role)}">${esc(rName(p.role))}</span></span></li>`; }).join('');
+    $('#endList').innerHTML = S.players.map(p => { const lv = couple.includes(p.id); return `<li class="${p.alive ? '' : 'dead'}"><span class="nm${lv && loveWin ? ' red' : ''}">${esc(p.name)}</span><span class="right">${lv ? `<span class="tag">♥ ${esc(t('loverTag2'))}</span>` : ''}${p.card ? `<span class="tag art" style="--a:${aCol(p.card)}">${esc(aName(p.card))}${p.cardUsed ? ' ✓' : ''}</span>` : ''}<span class="tag role" style="--t:${rCol(p.role)}">${esc(rName(p.role))}</span></span></li>`; }).join('');
     $('#againBtn').hidden = !me.host; $('#endWait').hidden = me.host; }
   renderPrompt();
 }
@@ -284,7 +327,8 @@ function logLine(e) {
   if (k === 'mayor' || k === 'hang' || k === 'accused') return `<li>${fmt(esc(g[k]), {x: `<b>${nm(e[1])}</b>`})}</li>`;
   if (k === 'shot') return `<li>${fmt(esc(g.shot), {a: `<b>${nm(e[1])}</b>`, b: `<b>${nm(e[2])}</b>`})}</li>`;
   if (k === 'win') return `<li class="big">${esc(t('win')[e[1]])}</li>`;
-  if (k === 'revive' || k === 'boom') return `<li class="big">${fmt(esc(g[k]), {x: `<b>${nm(e[1])}</b>`})}</li>`;
+  if (k === 'spear') return `<li class="big">${fmt(esc(g.spear), {x: `<b>${nm(e[1])}</b>`, role: esc(rName(e[2]))})}</li>`;
+  if (k === 'revive' || k === 'boom' || k === 'spared' || k === 'back') return `<li class="big">${fmt(esc(g[k]), {x: `<b>${nm(e[1])}</b>`})}</li>`;
   if (k === 'coup') return `<li class="big">${fmt(esc(e[3] ? g.coupOk : g.coupFail), {a: `<b>${nm(e[1])}</b>`, b: `<b>${nm(e[2])}</b>`})}</li>`;
   return `<li>${esc(g[k] || k)}</li>`;
 }
@@ -305,11 +349,13 @@ function renderChat() {
 }
 function renderPrompt() {
   const box = $('#prompt'), p = me.prompt, pr = t('pr');
+  if (S.phase === 'day' && S.sub === 'debate' && !me.alive && me.art && me.art.tasks.length) { box.hidden = false; box.innerHTML = artPanel(); return; }   // the dead: only the Rod of Reincarnation
   if (S.phase === 'day' && S.sub === 'debate' && me.alive) {
     const mine = byId(me.id) || {}, coup = p && p.kind === 'coup';
     box.hidden = false; box.innerHTML = `<h3>${pr.debate[0]}</h3><p>${pr.debate[1]}</p><div class="prow"><button class="btn" data-ready aria-pressed="${!!mine.ready}">${t('ready')}</button></div>`
       // the Dictator's one-time coup sits under the debate
-      + (coup ? `<hr class="sep"><h3>${esc(pr.coup[0])}</h3><p>${esc(pr.coup[1])}</p><div class="tgts">${p.options.map(id => `<button class="tgt" data-t="${esc(id)}" aria-pressed="${sel.includes(id)}">${nm(id)}</button>`).join('')}</div><div class="prow"><button class="btn main" data-coup ${sel.length === 1 ? '' : 'disabled'}>${esc(t('coupBtn'))}</button></div>` : '');
+      + (coup ? `<hr class="sep"><h3>${esc(pr.coup[0])}</h3><p>${esc(pr.coup[1])}</p><div class="tgts">${p.options.map(id => `<button class="tgt" data-t="${esc(id)}" aria-pressed="${sel.includes(id)}">${nm(id)}</button>`).join('')}</div><div class="prow"><button class="btn main" data-coup ${sel.length === 1 ? '' : 'disabled'}>${esc(t('coupBtn'))}</button></div>` : '')
+      + artPanel();
     return;
   }
   if (S.sub === 'lastwords') {   // last words: the condemned has the floor, everyone else listens (and may chat)
@@ -331,7 +377,7 @@ function renderPrompt() {
       + (p.mixed ? `<p class="third">${esc(t('loveThird'))}</p>` : '')
       + `<div class="prow">${p.done ? `<span class="muted">${esc(t('loveWait'))}</span>` : `<button class="btn lovebtn" data-ok>${esc(t('loveOk'))}</button>`}</div></div>`; return;
   }
-  if (p.kind === 'blocked') { box.innerHTML = `<h3>${esc(pr.blocked[0])}</h3><p>${esc(pr.blocked[1])}</p>`; return; }
+  if (p.kind === 'blocked') { const b = p.why === 'art' ? pr.blockedArt : pr.blocked; box.innerHTML = `<h3>${esc(b[0])}</h3><p>${esc(b[1])}</p>`; return; }
   if (p.done && p.kind !== 'seance') { box.innerHTML = `<h3>${p.kind === 'peek' ? esc(pr.peek[0]) : title}</h3><p>${t('done')}</p>` + (p.votes ? packVotes(p) : ''); return; }
   if (p.kind === 'seance') {
     box.innerHTML = `<h3>${esc(t('step').seance)}</h3><p>${fmt(esc(t(p.ghost ? 'seanceGhost' : 'seanceMe')), {x: `<b>${nm(p.with)}</b>`})}</p>` + (p.ghost || p.done ? '' : `<div class="prow"><button class="btn" data-ok>${esc(t('seanceEnd'))}</button></div>`); return;
@@ -361,6 +407,29 @@ function renderPrompt() {
     + (p.canInfect ? `<div class="prow" style="margin-bottom:10px"><button class="btn" data-infect aria-pressed="${infectOn}">${esc(t('infect'))}</button></div>` : '')
     + `<div class="prow"><button class="btn main" data-confirm ${sel.length >= p.min && sel.length <= p.max ? '' : 'disabled'}>${t('confirm')}</button>${p.skip ? `<button class="btn" data-skip>${t('skip')}</button>` : ''}</div>`;
 }
+// Artifact mode: my card during the debate, plus anything I owe (Bow victim's pick, forced Ruby play, amulet hand-over, Shield)
+function artLine() {
+  const a = me.art; if (!a) return '';
+  return `<span class="tag art" style="--a:${aCol(a.card)}">${esc(aName(a.card))} · ${esc(t('artSt')[a.state] || '')}</span>${a.amulet ? ' ' + esc(t('artAmulet')) : ''}${me.extra ? ' ' + esc(fmt(t('artExtra'), {x: rName(me.extra)})) : ''}${me.claw ? ' ' + esc(t('artClaw')) : ''}<br>`;
+}
+function artPanel() {
+  const a = me.art; if (!a) return '';
+  const C = ART[a.card], tasks = a.tasks || [];
+  let h = `<hr class="sep"><div class="artbox" style="--a:${aCol(a.card)}"><h3>${esc(t('artMine'))}: ${esc(aName(a.card))} <span class="chip">${esc(C.g ? t('artGreen') : t('artYellow'))}</span> <span class="st">${esc(t('artSt')[a.state] || '')}</span></h3>`;
+  if (a.state === 'ready') h += `<p>${esc(C[lang][1])}</p>`;
+  if (a.amulet) h += `<p class="muted">${esc(t('artAmulet'))}</p>`;
+  if (a.shield && a.shield.tonight) h += `<p class="muted">${fmt(esc(t('artShieldNow')), {x: `<b>${nm(a.shield.tonight)}</b>`})}</p>`;
+  for (const k of tasks) {
+    const head = k.op === 'bow' ? [t('artBowH'), t('artBow'), t('artBowBtn')] : k.op === 'pass' ? [t('artPassH'), t('artPass'), t('artPassBtn')] : k.op === 'shield' ? [t('artShieldH'), t('artShield'), t('artShieldBtn')]
+      : k.forced ? [t('artForcedH'), t('artForced'), t('artPlay')] : ['', me.alive ? t('artHint') : t('artRod'), t('artPlay')];
+    const s = artSel[k.op] || [];
+    h += (head[0] ? `<h4 class="${k.op === 'bow' || k.forced ? 'forced' : ''}">${esc(head[0])}</h4>` : '') + `<p class="muted">${esc(head[1])}${k.n > 1 ? ' ' + esc(fmt(t('artPick'), {n: k.n})) : ''}</p>`
+      + (k.n ? `<div class="tgts">${k.options.map(id => `<button class="tgt" data-a="${k.op}" data-aid="${esc(id)}" aria-pressed="${s.includes(id)}">${nm(id)}${s.includes(id) && k.n > 1 ? `<span class="vc">${s.indexOf(id) + 1}</span>` : ''}</button>`).join('')}</div>` : '')
+      + `<div class="prow"><button class="btn main" data-art="${k.op}" ${s.length === k.n ? '' : 'disabled'}>${esc(head[2])}</button></div>`;
+  }
+  return h + '</div>';
+}
+const pn = id => byId(id) ? byId(id).name : '?';
 function packVotes(p) { const v = Object.entries(p.votes || {}); if (!v.length) return ''; return `<p class="muted">${t('packVotes')}: ${v.map(([w, tg]) => `${nm(w)} → ${[].concat(tg).map(nm).join(' + ')}`).join(', ')}</p>`; }
 function toggleTarget(id) {
   const p = me && me.prompt; if (!p || !p.options.includes(id)) return;
@@ -429,9 +498,13 @@ $('#autoBtn').onclick = () => { const n = Math.max(4, S.players.length), r = {so
 $('#infoAll').onclick = () => { if (infoOpen.size >= S.playable.length) infoOpen.clear(); else S.playable.forEach(id => infoOpen.add(id)); renderLobby(); };
 $('#comp').onclick = e => { const inf = e.target.closest('[data-info]'); if (inf) { const id = inf.dataset.info; infoOpen.has(id) ? infoOpen.delete(id) : infoOpen.add(id); return renderLobby(); } const b = e.target.closest('[data-r]'); if (!b || b.disabled) return; const r = {...S.setup.roles}; r[b.dataset.r] = Math.max(0, (r[b.dataset.r] || 0) + +b.dataset.d); if (!r[b.dataset.r]) delete r[b.dataset.r]; $('#lobbyErr').textContent = ''; sendSetup(r); };
 $('#timers').onchange = () => sendSetup();
+$('#modeBox').onclick = e => { const b = e.target.closest('[data-mode]'); if (b && !b.disabled) { $('#lobbyErr').textContent = ''; send({t: 'setup', mode: b.dataset.mode}); } };
 $('#startBtn').onclick = () => { $('#lobbyErr').textContent = ''; send({t: 'start'}); };
 $('#copyBtn').onclick = async () => { const url = location.origin + '/?r=' + S.code; try { await navigator.clipboard.writeText(url); toast(t('copied')); } catch (e) { toast(url); } };
 $('#prompt').onclick = e => {
+  const ab = e.target.closest('[data-aid]');
+  if (ab) { const op = ab.dataset.a, k = ((me.art || {}).tasks || []).find(x => x.op === op), id = ab.dataset.aid; if (!k) return; let s = (artSel[op] || []).slice(); if (s.includes(id)) s = s.filter(x => x !== id); else { s.push(id); if (s.length > k.n) s.shift(); } artSel[op] = s; return renderPrompt(); }
+  const ap = e.target.closest('[data-art]'); if (ap) { const op = ap.dataset.art; send({t: 'art', op, targets: artSel[op] || []}); artSel[op] = []; return; }
   const tg = e.target.closest('[data-t]'); if (tg) return toggleTarget(tg.dataset.t);
   const sv = e.target.closest('[data-save]'); if (sv) { witchSave = witchSave === sv.dataset.save ? false : sv.dataset.save; return renderPrompt(); }
   if (e.target.closest('[data-infect]')) { infectOn = !infectOn; return renderPrompt(); }
@@ -445,7 +518,7 @@ $('#prompt').onclick = e => {
   if (e.target.closest('[data-ready]')) { const mine = byId(me.id) || {}; return send({t: 'ready', on: !mine.ready}); }
   if (e.target.closest('[data-confirm]')) send({t: 'act', targets: sel, save: witchSave, infect: infectOn});
 };
-$('#myCard').onclick = () => { if (!me || !me.role) return; $('#bigCard').innerHTML = card(me.role); $('#flip').classList.add('open'); $('#reveal').hidden = false; };
+$('#myCard').onclick = () => { if (!me || !me.role) return; $('#bigCard').innerHTML = card(me.role); $('#revealArt').innerHTML = me.art ? aCard(me.art.card, me.art.state) : ''; $('#flip').classList.add('open'); $('#reveal').hidden = false; };
 $('#reveal').onclick = () => { $('#reveal').hidden = true; };
 $('#againBtn').onclick = () => send({t: 'lobby'});
 $('#sndBtn').onclick = () => { sfx.on = !sfx.on; store.set('ms_sound', sfx.on ? '1' : '0'); if (sfx.on) { sfx.unlock(); sfx.turn(); if (S && S.phase === 'night') sfx.night(); } staticText(); };

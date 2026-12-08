@@ -45,7 +45,8 @@
 <main id="lobby" class="sheet panel wide" hidden>
   <div class="lhead"><div><span class="lab" id="codeL">Mã phòng</span><div class="code" id="codeV">----</div></div><button class="btn" id="copyBtn">Sao chép link mời</button></div>
   <div class="lgrid">
-    <section><h3 id="plT">Người chơi</h3><ul id="lobbyPlayers" class="plist"></ul><button class="btn" id="botBtn" hidden>+ Thêm bot</button></section>
+    <section><h3 id="plT">Người chơi</h3><ul id="lobbyPlayers" class="plist"></ul><button class="btn" id="botBtn" hidden>+ Thêm bot</button>
+      <div id="modeBox" class="modebox"></div></section>
     <section><div class="rowh"><h3 id="compT">Đội hình</h3><button class="linkbtn" id="infoAll">Xem giải thích các vai</button><span id="compCount" class="count"></span></div>
       <div id="comp"></div>
       <div class="timers" id="timers"></div>
@@ -73,7 +74,7 @@
 </section>
 <button id="myCard" hidden aria-label="Xem thẻ vai của bạn"></button>
 
-<div id="reveal" class="overlay" hidden><div class="flip" id="flip"><div class="face back"><div class="backart">A1</div></div><div class="face front" id="bigCard"></div></div><p id="revealHint" class="muted"></p></div>
+<div id="reveal" class="overlay" hidden><div class="flip" id="flip"><div class="face back"><div class="backart">A1</div></div><div class="face front" id="bigCard"></div></div><div id="revealArt"></div><p id="revealHint" class="muted"></p></div>
 <div id="endScr" class="overlay" hidden><div class="panel endbox"><h2 id="endT"></h2><p id="endWin" class="endwin" hidden></p><ul id="endList" class="plist"></ul><button class="btn main" id="againBtn" hidden>Về phòng chờ</button><p class="muted" id="endWait"></p></div></div>
 <div id="toast" role="status"></div>
 

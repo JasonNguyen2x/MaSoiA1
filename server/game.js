@@ -21,7 +21,14 @@ const WOLF_MIN_SEC = 5;
 const rid = () => crypto.randomBytes(5).toString('hex');
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const BOT_NAMES = ['Bot Mít', 'Bot Ổi', 'Bot Na', 'Bot Me', 'Bot Sấu', 'Bot Xoài', 'Bot Bưởi', 'Bot Cóc', 'Bot Mận', 'Bot Đào', 'Bot Lựu'];
+// Artifact mode (see shared/roles.js → artifacts)
+const ART = Object.fromEntries(DATA.artifacts.map(a => [a.id, a]));
+const MIRROR_COPY = new Set(['tien', 'bao', 'qua', 'tho', 'phao']);   // powers the Mirror can copy (they work for several players at once)
+const isPack = q => PACK.has(q.role) || !!q.claw;            // hunts with the pack and shares the den
+const isWolf = q => WOLF_TEAM.has(q.role) || !!q.claw;       // wins with the wolves
+const hasRole = (q, r) => q.role === r || q.extra === r;     // own role, or a power copied by the Mirror
+const dispRole = q => q.claw ? 'soi' : q.role;               // what a reading shows: a Claw holder reads as a Werewolf
+const BOT_NAMES =['Bot Mít', 'Bot Ổi', 'Bot Na', 'Bot Me', 'Bot Sấu', 'Bot Xoài', 'Bot Bưởi', 'Bot Cóc', 'Bot Mận', 'Bot Đào', 'Bot Lựu'];
 
 function suggest(n) {
   const r = {soi: Math.max(1, Math.round(n / 4)), tien: 1};
@@ -34,7 +41,7 @@ function suggest(n) {
 class Room {
   constructor(code, onEmpty) {
     this.code = code; this.onEmpty = onEmpty; this.players = []; this.phase = 'lobby'; this.sub = null;
-    this.setup = {roles: suggest(4), stepSec: 30, debateSec: 120, voteSec: 40, lastSec: 20};
+    this.setup = {mode: 'standard', roles: suggest(4), stepSec: 30, debateSec: 120, voteSec: 40, lastSec: 20};
     this.log = []; this.timer = null; this.deadline = 0; this.botTimers = new Set();
   }
   /* ---------- membership ---------- */
@@ -77,6 +84,7 @@ class Room {
       case 'skip': if (isHost && this.phase !== 'lobby' && this.phase !== 'end') this.timeout(); break;
       case 'lobby': if (isHost && this.phase !== 'lobby') this.toLobby(); break;
       case 'act': this.act(p, m); break;
+      case 'art': this.artAct(p, m); break;
       case 'ready': if (this.sub === 'debate' && p.alive) { p.ready = !!m.on; if (this.alive().filter(q => !q.bot).every(q => q.ready)) this.timeout(); else this.push(); } break;
       case 'chat': this.chat(p, m.text); break;
       case 'leave': this.leave(p, this.phase === 'lobby'); break;
@@ -87,7 +95,8 @@ class Room {
     const roles = {}; let total = 0;
     for (const id of PLAYABLE) { const c = Math.max(0, Math.min(MAXP, (m.roles && m.roles[id]) | 0)); if (c) { roles[id] = c; total += c; } }
     for (const id of UNIQUE) if (roles[id] > 1) roles[id] = 1;
-    if (total <= MAXP) this.setup.roles = roles;
+    if (total <= MAXP && m.roles) this.setup.roles = roles;   // a mode-only message keeps the line-up
+    if (m.mode === 'standard' || m.mode === 'artifact') this.setup.mode = m.mode;
     const n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, (v | 0) || d));
     this.setup.stepSec = n(m.stepSec, 10, 120, this.setup.stepSec); this.setup.debateSec = n(m.debateSec, 20, 600, this.setup.debateSec); this.setup.voteSec = n(m.voteSec, 10, 120, this.setup.voteSec); this.setup.lastSec = n(m.lastSec, 5, 120, this.setup.lastSec);
     this.push();
@@ -101,8 +110,11 @@ class Room {
     if (pool.length !== this.players.length) return this.error(p, 'count');
     if (!pool.some(r => PACK.has(r))) return this.error(p, 'wolf');
     shuffle(pool);
-    this.players.forEach((q, i) => Object.assign(q, {role: pool[i], alive: true, info: [], prompt: null, ready: false, vote: null}));
-    Object.assign(this, {n: 0, lovers: [], mayor: null, heal: true, poison: true, lastGuard: null, firstDeath: null, angel: null, winner: null, queue: [], tally: null, log: [],
+    // Artifact mode: everyone is dealt a different random card (19 cards, at most 12 players)
+    const deck = this.setup.mode === 'artifact' ? shuffle(Object.keys(ART)) : [];
+    this.players.forEach((q, i) => Object.assign(q, {role: pool[i], alive: true, info: [], prompt: null, ready: false, vote: null,
+      art: deck.length ? {card: deck[i % deck.length], state: 'ready'} : null, extra: null, claw: false, branded: false, blockUntil: 0, cloak: false, bowPending: false}));
+    Object.assign(this, {n: 0, lovers: [], mayor: null, heal: true, poison: true, lastGuardBy: {}, ravens: [], amulet: null, rubyQ: [], kills: 0, flushing: false, firstDeath: null, angel: null, winner: null, queue: [], tally: null, log: [],
       infectUsed: false, cubDead: false, revengeNight: null, beast: true, doused: new Set(), ninjaMarks: [], sedated: null, sedatedNow: null, reviveUsed: false, coupUsed: false, mission: null, doubleVote: null});
     this.phase = 'reveal'; this.sub = null; this.wait(8, () => this.startNight());
   }
@@ -110,15 +122,20 @@ class Room {
     this.stopTimers(); this.phase = 'lobby'; this.sub = null; this.winner = null; this.log = [];
     // forget the finished game: no Mayor, lovers, votes or timer carried into the lobby
     Object.assign(this, {n: 0, mayor: null, lovers: [], tally: null, deadline: 0, queue: [], raven: null, angel: null, firstDeath: null, accused: null});
-    this.players.forEach(q => Object.assign(q, {role: null, alive: true, info: [], prompt: null, ready: false, vote: null}));
+    this.players.forEach(q => Object.assign(q, {role: null, alive: true, info: [], prompt: null, ready: false, vote: null, art: null, extra: null, claw: false, branded: false, blockUntil: 0, cloak: false, bowPending: false}));
+    Object.assign(this, {amulet: null, rubyQ: [], ravens: []});
     this.players = this.players.filter(q => q.bot || q.ws); const h = this.players.find(q => !q.bot); if (!this.host && h) h.host = true;
     // someone left during the game: re-balance the line-up so "Start" works straight away
     if (Object.values(this.setup.roles).reduce((a, b) => a + b, 0) !== this.players.length) this.fitSetup();
     this.push();
   }
   has(role) { return (this.setup.roles[role] | 0) > 0; }
+  // a night step runs if the role was dealt, or an artifact put it in play since (Stone, Rod, Mirror)
+  inPlay(role) { return this.has(role) || this.players.some(q => q.role === role || q.extra === role); }
+  // role power switched off: sedated tonight, Brand of the Villager (for good), Flask of Dreams (two days and two nights)
+  powerless(q) { return (this.phase === 'night' && q.id === this.sedatedNow) || q.branded || (q.blockUntil > 0 && (this.phase === 'night' ? this.n <= q.blockUntil : this.n < q.blockUntil)); }
   // which side a player plays for right now (a Cursed Wolf curse changes it)
-  teamOf(q) { return WOLF_TEAM.has(q.role) ? 'w' : ROLE[q.role] && ROLE[q.role].t === 's' ? 'solo-' + q.role : 'v'; }
+  teamOf(q) { return isWolf(q) ? 'w' : ROLE[q.role] && ROLE[q.role].t === 's' ? 'solo-' + q.role : 'v'; }
   // lovers from two different sides (e.g. a wolf and a villager) leave their old sides and form a third team:
   // they win only as the last two alive, and neither old side can win while they live
   mixedLovers() { if (this.lovers.length !== 2) return false; const [a, b] = this.lovers.map(id => this.find(id)); return !!(a && b) && this.teamOf(a) !== this.teamOf(b); }
@@ -128,21 +145,21 @@ class Room {
     this.n++; this.phase = 'night'; this.tally = null; this.ev(['night', this.n]);
     this.sedatedNow = this.sedated; this.sedated = null;  // the Anaesthetist's dart takes effect the night after
     // Wolf Cub's revenge: the night after the cub dies (once per game) the pack bites two victims
-    this.night = {wolf: {}, target: null, targets: [], double: this.revengeNight === this.n, guard: null, save: false, saved: null, cursed: null, poison: null, white: null, raven: null,
+    this.night = {wolf: {}, target: null, targets: [], double: this.revengeNight === this.n, guards: [], ravens: [], woke: new Set(), save: false, saved: null, cursed: null, poison: null, white: null, raven: null,
       infect: false, shroud: null, beastOn: null, sat: null, ignite: false, revive: null, caught: null, seance: null};
-    this.steps = NIGHT.filter(s => (s === 'lovers' ? this.has('cup') && this.n === 1 : s === 'seance' ? this.has('dong') : this.has(s)) && !(s === 'cup' && this.n > 1) && !(s === 'trang' && this.n % 2)
+    this.steps = NIGHT.filter(s => (s === 'lovers' ? this.has('cup') && this.n === 1 : s === 'seance' ? this.inPlay('dong') : this.inPlay(s)) && !(s === 'cup' && this.n > 1) && !(s === 'trang' && this.n % 2)
       && !(s === 'phu' && !this.heal && !this.poison && !this.players.some(q => q.role === 'phu' && q.alive)));
     this.nextStep();
   }
   actorsOf(step) {
-    if (step === 'soi') return this.alive().filter(q => PACK.has(q.role) || q.role === 'be');   // the Little Girl may peek
+    if (step === 'soi') return this.alive().filter(q => isPack(q) || q.role === 'be');   // the Little Girl may peek
     if (step === 'lovers') return this.alive().filter(q => this.lovers.includes(q.id));
     if (step === 'goi' && this.reviveUsed) return [];
     if (step === 'thu' && !this.beast) return [];
     if (step === 'dong' && !this.players.some(q => !q.alive)) return [];
-    if (step === 'seance') { const m = this.alive().find(q => q.role === 'dong'), g = this.find(this.night.seance); return m && g && !g.alive ? [m, g] : []; }
+    if (step === 'seance') { const m = this.alive().find(q => q.role === 'dong' && !this.powerless(q)), g = this.find(this.night.seance); return m && g && !g.alive ? [m, g] : []; }
     if (step === 'soiden' && this.infectUsed) return [];   // the curse is spent: fake turn from now on
-    return this.alive().filter(q => q.role === step);
+    return this.alive().filter(q => hasRole(q, step));
   }
   nextStep() {
     this.clearPrompts();
@@ -154,13 +171,14 @@ class Room {
     const alive = this.alive().map(q => q.id), dead = this.players.filter(q => !q.alive).map(q => q.id), others = a => alive.filter(id => id !== a.id);
     for (const a of actors) {
       let pr;
-      if (a.id === this.sedatedNow) pr = {kind: 'blocked', options: [], done: true};          // sedated: awake but powerless
+      if (a.alive) this.night.woke.add(a.id);   // the Diary of the Insomniac sees who woke
+      if (this.powerless(a)) pr = {kind: 'blocked', why: a.id === this.sedatedNow ? 'sed' : 'art', options: [], done: true};   // sedated or artifact-blocked: awake but powerless
       else if (s === 'soi' && a.role === 'be') pr = {kind: 'peek', options: []};
       else if (s === 'cup') pr = {kind: 'pick', min: 2, max: 2, options: alive};
       else if (s === 'tien') pr = {kind: 'pick', min: 1, max: 1, options: alive.filter(id => id !== a.id)};
-      else if (s === 'soi') pr = {kind: 'pick', min: 0, max: 0, options: this.alive().filter(q => !PACK.has(q.role) && !(this.lovers.includes(a.id) && this.lovers.includes(q.id))).map(q => q.id), wolfVote: true};
+      else if (s === 'soi') pr = {kind: 'pick', min: 0, max: 0, options: this.alive().filter(q => !isPack(q) && !(this.lovers.includes(a.id) && this.lovers.includes(q.id))).map(q => q.id), wolfVote: true};
       else if (s === 'trang') pr = {kind: 'pick', min: 1, max: 1, options: this.alive().filter(q => q.role === 'soi').map(q => q.id), skip: true};
-      else if (s === 'bao') pr = {kind: 'pick', min: 1, max: 1, options: alive.filter(id => id !== this.lastGuard)};
+      else if (s === 'bao') pr = {kind: 'pick', min: 1, max: 1, options: alive.filter(id => id !== this.lastGuardBy[a.id])};
       else if (s === 'phu') pr = {kind: 'witch', victim: this.night.target, victims: this.night.targets.slice(), canSave: this.heal && this.night.targets.length > 0, canPoison: this.poison, options: alive.filter(id => id !== a.id)};
       else if (s === 'lovers') pr = {kind: 'lovers', partner: this.lovers.find(id => id !== a.id), mixed: this.mixedLovers(), options: []};
       else if (s === 'qua') pr = {kind: 'pick', min: 1, max: 1, options: alive, skip: true};
@@ -168,7 +186,7 @@ class Room {
       else if (s === 'suong') pr = {kind: 'pick', min: 1, max: 1, options: alive, skip: true};
       else if (s === 'dong' || s === 'goi') pr = {kind: 'pick', min: 1, max: 1, options: dead, skip: true};   // the Medium may call the same ghost again
       else if (s === 'seance') pr = a.alive ? {kind: 'seance', with: this.night.seance, options: []} : {kind: 'seance', with: actors.find(q => q.alive).id, ghost: true, options: [], done: true};
-      else if (s === 'gayme') pr = {kind: 'pick', min: 1, max: 1, options: this.alive().filter(q => !PACK.has(q.role)).map(q => q.id), skip: true};
+      else if (s === 'gayme') pr = {kind: 'pick', min: 1, max: 1, options: this.alive().filter(q => !isPack(q)).map(q => q.id), skip: true};
       else if (s === 'thu') pr = {kind: 'pick', min: 1, max: 1, options: alive, skip: true};
       else if (s === 'sat') pr = {kind: 'pick', min: 1, max: 1, options: others(a), skip: true};
       else if (s === 'ninja') pr = {kind: 'pick', min: 1, max: 1, options: others(a), skip: true, marked: this.ninjaMarks.map(m => m.id)};
@@ -201,8 +219,8 @@ class Room {
     } else if (pr.kind === 'peek') {
       pr.done = true;
       if (m.peek) {   // the Little Girl sees one wolf; 30 % of the time the pack catches her and she dies at dawn
-        const w = pick(this.alive().filter(q => PACK.has(q.role))); if (w) p.info.push({k: 'peek', id: w.id});
-        if (Math.random() < .3) { this.night.caught = p.id; for (const q of this.alive()) if (PACK.has(q.role)) q.info.push({k: 'caught', id: p.id}); }
+        const w = pick(this.alive().filter(q => isPack(q))); if (w) p.info.push({k: 'peek', id: w.id});
+        if (Math.random() < .3) { this.night.caught = p.id; for (const q of this.alive()) if (isPack(q)) q.info.push({k: 'caught', id: p.id}); }
       }
     } else if (pr.kind === 'lua') {
       if (m.ignite && pr.canIgnite) this.night.ignite = true; else if (ids[0]) this.doused.add(ids[0]); else if (!m.skip) return;
@@ -214,7 +232,9 @@ class Room {
       else {
         pr.done = true; pr.choice = ids;
         if (s === 'cup') { this.lovers = ids; for (const id of ids) { const q = this.find(id), o = this.find(ids.find(x => x !== id) || id); q.info.push({k: 'lover', id: o.id}); } this.tellThirdTeam(); }
-        if (s === 'tien') { const q = this.find(ids[0]); p.info.push({k: 'seer', id: q.id, role: this.night.shroud === q.id ? 'dan' : q.role}); } // the Mist Wolf's shroud reads as a Villager
+        if (s === 'tien') { const q = this.find(ids[0]); p.info.push({k: 'seer', id: q.id, role: this.night.shroud === q.id ? 'dan' : dispRole(q)});   // the Mist Wolf's shroud reads as a Villager
+          // Eye of the Beholder: its owners learn who the Seer read (not the result)
+          for (const o of this.alive()) if (o !== p && this.artOn(o, 'eye')) o.info.push({k: 'eye', id: q.id}); }
         if (s === 'suong') this.night.shroud = ids[0];
         if (s === 'dong') this.night.seance = ids[0];   // no role reveal: whatever the ghost says may be true or a lie
         if (s === 'gayme') this.sedated = ids[0];
@@ -223,8 +243,8 @@ class Room {
         if (s === 'ninja') this.ninjaMarks.push({id: ids[0], n: this.n});
         if (s === 'goi') { this.night.revive = ids[0]; this.reviveUsed = true; }
         if (s === 'trang') this.night.white = ids[0];
-        if (s === 'bao') { this.night.guard = ids[0]; this.lastGuard = ids[0]; }
-        if (s === 'qua') this.night.raven = ids[0];
+        if (s === 'bao') { this.night.guards.push(ids[0]); this.lastGuardBy[p.id] = ids[0]; }
+        if (s === 'qua') this.night.ravens.push(ids[0]);
         if (s === 'hunter') { const q = this.find(ids[0]); this.ev(['shot', p.id, q.id]); this.kill(q, 'hunt'); }
         if (s === 'successor') { this.mayor = ids[0]; this.ev(['mayor', ids[0]]); }
       }
@@ -245,7 +265,7 @@ class Room {
       this.night.targets = ranked.slice(0, want); this.night.target = this.night.targets[0] || null;
       if (this.night.double) this.revengeNight = null;   // the revenge is spent once used
     }
-    if (s === 'bao' && !this.night.guard) this.lastGuard = null;
+    if (s === 'bao') for (const q of this.players) if (q.prompt && q.prompt.step === 'bao' && !q.prompt.choice) this.lastGuardBy[q.id] = null;
     if (s === 'cup' && this.lovers.length !== 2) { const a = shuffle(this.alive().slice()).slice(0, 2); this.lovers = a.map(q => q.id); a.forEach((q, i) => q.info.push({k: 'lover', id: a[1 - i].id})); this.tellThirdTeam(); }
     if (s === 'hunter' || s === 'successor') return this.afterQueueItem();
     this.nextStep();
@@ -253,8 +273,13 @@ class Room {
   dawn() {
     this.phase = 'day'; this.sub = 'dawn'; const N = this.night, dead = [];
     this.ev(['day', this.n]);
+    this.diaryNews();
+    // Shield of the Bodyguard: tonight's pick is safe from the wolves
+    const shields = this.players.filter(q => q.alive && this.artOn(q, 'shield') && q.art.shield && q.art.shield.tonight);
+    const shielded = new Set(shields.map(q => q.art.shield.tonight));
+    for (const q of shields) { q.art.shield.last = q.art.shield.tonight; q.art.shield.tonight = null; }
     for (const id of N.targets) {
-      const T = this.find(id); if (!T || !T.alive || N.guard === T.id || N.saved === T.id) continue;
+      const T = this.find(id); if (!T || !T.alive || N.guards.includes(T.id) || shielded.has(T.id) || N.saved === T.id) continue;
       if (this.beast && N.beastOn === T.id && this.alive().some(q => q.role === 'thu')) { this.beast = false; this.ev(['beast']); }   // the spirit beast dies instead
       else if (N.infect && N.cursed === T.id && !this.infectUsed) { this.infectUsed = true; T.role = 'soi'; T.info.push({k: 'infected'}); this.tellThirdTeam(); }   // Cursed Wolf: turned, not killed
       else dead.push([T.id, 'kill']);
@@ -266,7 +291,7 @@ class Room {
     if (N.ignite) { for (const id of this.doused) dead.push([id, 'fire']); this.doused.clear(); }
     for (const m of this.ninjaMarks.filter(m => m.n === this.n - 2)) dead.push([m.id, 'ninja']);   // the Ninja's poison works two nights later
     this.ninjaMarks = this.ninjaMarks.filter(m => m.n > this.n - 2);
-    this.raven = N.raven;
+    this.ravens = N.ravens.slice();
     const before = this.alive().length;
     for (const [id, r] of dead) this.kill(this.find(id), r);
     if (this.alive().length === before) this.ev(['quiet']);
@@ -276,23 +301,27 @@ class Room {
   }
   afterDawn() {
     if (this.checkWin()) return;
-    const inf = this.alive().find(q => q.role === 'anh'), cand = inf ? this.alive().filter(q => q !== inf) : [];
+    const inf = this.alive().find(q => q.role === 'anh' && !this.powerless(q)), cand = inf ? this.alive().filter(q => q !== inf) : [];
     this.mission = inf && cand.length ? {by: inf.id, id: pick(cand).id} : null;   // the Influencer's secret goal for today
     if (this.mission) inf.info.push({k: 'mission', id: this.mission.id});
     if (this.n === 1 && !this.mayor) return this.voteStep('mayor', () => this.debate());
     this.debate();
   }
-  debate() {
-    this.clearPrompts(); this.sub = 'debate'; this.players.forEach(q => q.ready = false);
-    const d = !this.coupUsed && this.alive().find(q => q.role === 'doc');   // the Dictator may seize the day once
+  // sec/resume: an artifact death paused the debate (Hunter's shot, new Mayor); it goes on with the time that was left
+  debate(sec, resume) {
+    this.clearPrompts(); this.sub = 'debate'; if (!resume) this.players.forEach(q => q.ready = false);
+    const d = !this.coupUsed && this.alive().find(q => q.role === 'doc' && !this.powerless(q));   // the Dictator may seize the day once
     if (d) d.prompt = {kind: 'coup', step: 'debate', options: this.alive().filter(q => q !== d).map(q => q.id), done: false};
-    this.wait(this.setup.debateSec, () => this.voteStep('hang', () => this.startNight()));
-    this.botsAct();
+    if (!resume) this.artMorning();
+    this.wait(sec || this.setup.debateSec, () => this.endDebate());
+    this.botsAct(); this.botsArt();
+    if (resume) this.processRuby();
   }
+  endDebate() { this.flushArt(); if (this.phase === 'end') return; this.runQueue(() => { if (!this.checkWin()) this.voteStep('hang', () => this.startNight()); }); }
   coup(d, id) {
     const q = this.find(id); if (!q || !q.alive || this.sub !== 'debate') return;
-    this.coupUsed = true; this.clearPrompts();
-    const ok = PACK.has(q.role);
+    this.coupUsed = true; this.clearPrompts(); this.flushArt(); if (this.phase === 'end' || !q.alive || !d.alive) return;   // the flush may already have settled it
+    const ok = isPack(q);
     this.ev(['coup', d.id, q.id, ok]); this.kill(q, 'coup');
     if (ok) { this.mayor = d.id; this.ev(['mayor', d.id]); } else this.kill(d, 'coup');
     this.sub = 'verdict'; this.push();
@@ -308,9 +337,11 @@ class Room {
       if (kind === 'mayor') { const m = top.length ? pick(top) : pick(alive).id; this.mayor = m; this.ev(['mayor', m]); return then(); }
       let out = null;
       if (top.length === 1) out = top[0];
+      // Cloak of the Prince: the village cannot hang its holder (they are spared at the gallows)
       else if (top.length > 1) { const mv = this.find(this.mayor); if (mv && mv.alive && top.includes(mv.vote)) out = mv.vote; }
       const verdict = () => {
         this.accused = null; this.clearPrompts();
+        if (out && this.find(out).cloak) { this.ev(['spared', out]); out = null; this.mission = null; this.sub = 'verdict'; this.push(); return this.wait(5, () => this.runQueue(() => { if (!this.checkWin()) then(); })); }
         if (out) {
           this.ev(['hang', out]); this.kill(this.find(out), 'vote');
           const inf = this.mission && this.find(this.mission.by);
@@ -333,21 +364,26 @@ class Room {
     const count = {}, votes = {};
     const dv = this.doubleVote && this.doubleVote.n === this.n ? this.doubleVote.id : null;
     for (const q of this.alive()) if (q.vote) { votes[q.id] = q.vote; count[q.vote] = (count[q.vote] || 0) + 1 + (this.sub === 'vote' && q.id === this.mayor ? 1 : 0) + (this.sub === 'vote' && q.id === dv ? 1 : 0); }
-    if (this.sub === 'vote' && this.raven && this.find(this.raven).alive) count[this.raven] = (count[this.raven] || 0) + 2;
-    this.tally = {count, votes, raven: this.sub === 'vote' ? this.raven : null};
+    if (this.sub === 'vote') for (const r of this.ravens || []) if (this.find(r) && this.find(r).alive) count[r] = (count[r] || 0) + 2;
+    this.tally = {count, votes};
   }
   kill(q, reason) {
     if (!q || !q.alive) return;
+    // Amulet of Protection: its holder cannot die at all. Cloak of the Prince: no death by day (night deaths resolve at dawn)
+    const byDay = this.phase === 'day' && this.sub !== 'dawn';
+    if ((this.amulet && this.amulet.holder === q.id) || (q.cloak && byDay)) { if (byDay) this.ev(['spared', q.id]); return; }
+    this.kills = (this.kills || 0) + 1;
     q.alive = false; q.prompt = null; this.ev(['death', q.id, reason, q.role, this.sub === 'dawn']); // last field: died in the night batch
     if (!this.firstDeath) { this.firstDeath = q.id; if (q.role === 'than') this.angel = q.id; }
-    if (q.role === 'tho') this.queue.push(['hunter', q.id]);
+    const live = !this.powerless(q);   // Flask / Brand also switch off passive powers
+    if (hasRole(q, 'tho') && live) this.queue.push(['hunter', q.id]);
     if (this.mayor === q.id) this.queue.push(['successor', q.id]);
     if (this.lovers.includes(q.id)) { const o = this.find(this.lovers.find(id => id !== q.id)); if (o && o.alive) this.kill(o, 'love'); }
-    if (q.role === 'soicon' && !this.cubDead) {   // Wolf Cub: the next night the pack bites twice (once per game)
+    if (q.role === 'soicon' && !this.cubDead && live) {   // Wolf Cub: the next night the pack bites twice (once per game)
       this.cubDead = true; this.revengeNight = this.n + 1;
-      for (const w of this.players) if (w.alive && PACK.has(w.role)) w.info.push({k: 'revenge'});
+      for (const w of this.players) if (w.alive && isPack(w)) w.info.push({k: 'revenge'});
     }
-    if (q.role === 'phao' && reason === 'vote') {   // the Blaster's fireworks take the nearest living neighbour on each side
+    if (hasRole(q, 'phao') && reason === 'vote' && live) {   // the Blaster's fireworks take the nearest living neighbour on each side
       const ring = this.players, i = ring.indexOf(q), near = [];
       for (const dir of [-1, 1]) for (let k = 1; k < ring.length; k++) { const o = ring[(i + dir * k + ring.length * k) % ring.length]; if (o.alive && o !== q) { if (!near.includes(o)) near.push(o); break; } }
       this.ev(['boom', q.id]); for (const o of near) this.kill(o, 'boom');
@@ -366,13 +402,13 @@ class Room {
   afterQueueItem() { this.runQueue(this.after); }
   checkWin() {
     const a = this.alive(), couple = this.mixedLovers() ? a.filter(q => this.lovers.includes(q.id)) : [];
-    const wolves = a.filter(q => WOLF_TEAM.has(q.role) && !couple.includes(q)), loners = a.filter(q => LONERS.has(q.role) && !couple.includes(q));
+    const wolves = a.filter(q => isWolf(q) && !couple.includes(q)), loners = a.filter(q => LONERS.has(q.role) && !q.claw && !couple.includes(q));
     let w = null;
     if (this.angel) w = 'than';
     else if (!a.length) w = 'draw';
     else if (this.lovers.length === 2 && a.length === 2 && a.every(q => this.lovers.includes(q.id))) w = 'lovers';
     else if (couple.length === 2 && a.length - 2 <= 1) w = 'lovers';   // third team: the cross-side couple plus at most one other player left → the couple wins
-    else if (a.length === 1 && LONERS.has(a[0].role)) w = a[0].role;                     // White Wolf, Assassin, Pyromaniac or Ninja alone
+    else if (a.length === 1 && LONERS.has(a[0].role) && !a[0].claw) w = a[0].role;                     // White Wolf, Assassin, Pyromaniac or Ninja alone
     else if (!wolves.length && !loners.length && !couple.length) w = 'village';
     else if (wolves.length && !couple.length && !loners.some(q => q.role !== 'trang') && wolves.length >= a.length - wolves.length) w = 'wolves';
     if (!w) return false;
@@ -382,10 +418,156 @@ class Room {
     this.stopTimers(); this.clearPrompts(); this.phase = 'end'; this.sub = null; this.winner = w; this.ev(['win', w]); this.push(); return true;
   }
 
+  /* ---------- Artifact mode ---------- */
+  // Cards are played only during the day's debate. Nothing public says who played what: only the player learns the result.
+  artOn(q, card) { return !!(q.art && q.art.card === card && q.art.state === 'active'); }
+  // what a player may do with artifacts right now
+  artTasks(p) {
+    if (this.setup.mode !== 'artifact' || this.phase !== 'day' || this.sub !== 'debate' || !p.art) return [];
+    const all = this.alive().map(q => q.id), others = all.filter(id => id !== p.id), a = p.art, C = ART[a.card], out = [];
+    if (p.bowPending && p.alive) out.push({op: 'bow', n: 1, options: others});   // someone drew the Bow on you: pick who falls
+    if (a.state === 'ready' && (a.card === 'rod' ? !p.alive : p.alive)) {
+      const options = a.card === 'shield' ? all : others;
+      if (C.n <= options.length) out.push({op: 'play', n: C.n, options: C.n ? options : [], forced: !!a.forced});
+    }
+    if (this.amulet && this.amulet.holder === p.id && this.amulet.since < this.n && p.alive) {
+      const options = all.filter(id => !this.amulet.had.has(id)); if (options.length) out.push({op: 'pass', n: 1, options});
+    }
+    if (this.artOn(p, 'shield') && p.alive && a.shield && a.shield.day < this.n) out.push({op: 'shield', n: 1, options: all.filter(id => id !== a.shield.last)});
+    return out;
+  }
+  artView(me) {
+    if (!me.art) return null;
+    const a = me.art;
+    return {card: a.card, state: a.state, forced: !!a.forced, tasks: this.artTasks(me), amulet: !!(this.amulet && this.amulet.holder === me.id),
+      shield: a.shield ? {tonight: a.shield.tonight, last: a.shield.last} : null};
+  }
+  artAct(p, m) {
+    const task = this.artTasks(p).find(x => x.op === m.op); if (!task) return;
+    const ids = Array.isArray(m.targets) ? [...new Set(m.targets)].filter(id => task.options.includes(id)) : [];
+    if (ids.length !== task.n) return;
+    const k0 = this.kills;
+    if (m.op === 'play') this.playArt(p, ids);
+    else if (m.op === 'bow') { p.bowPending = false; p.info.push({k: 'bowShot', id: ids[0]}); this.kill(this.find(ids[0]), 'art'); }
+    else if (m.op === 'pass') this.passAmulet(p, ids[0]);
+    else if (m.op === 'shield') { p.art.shield.tonight = ids[0]; p.art.shield.day = this.n; p.info.push({k: 'shieldOn', id: ids[0]}); }
+    this.afterArt(k0);
+  }
+  // a death in the middle of the debate: run the Hunter / successor turns, check for a win, then resume with the time left
+  afterArt(k0) {
+    if (this.phase === 'end' || this.flushing) return;
+    if (this.kills !== k0 || this.queue.length) {
+      const left = Math.max(10, (this.deadline - Date.now()) / 1000);
+      return this.runQueue(() => { if (!this.checkWin()) this.debate(left, true); });
+    }
+    this.processRuby(); this.botsArt(true); this.push();
+  }
+  playArt(p, ids) {
+    const a = p.art, c = a.card, T = ids.map(id => this.find(id)), t0 = T[0];
+    a.state = ART[c].g ? 'active' : 'used'; a.forced = false; a.day = this.n;
+    const freeRole = (ok) => { const held = new Set(this.alive().filter(q => q !== p).map(q => q.role)); return pick(PLAYABLE.filter(r => ok(r) && r !== 'cup' && r !== 'than' && (r === 'dan' || r === 'soi' || !held.has(r)))); };
+    switch (c) {
+      case 'eye': case 'diary': p.info.push({k: 'artOn', c}); break;
+      case 'ring': p.info.push({k: isWolf(t0) ? 'ringY' : 'ringN', id: t0.id}); break;
+      case 'staff': p.info.push({k: 'staff', id: t0.id, role: dispRole(t0)}); break;
+      case 'cauldron': p.info.push({k: t0.role === 'dan' && !t0.claw ? 'cauldY' : 'cauldN', id: t0.id}); break;
+      case 'mirror': { const r = dispRole(t0); p.info.push({k: 'mirror', id: t0.id, role: r}); if (MIRROR_COPY.has(r) && r !== p.role) { p.extra = r; p.info.push({k: 'mirrorGain', role: r}); } break; }
+      case 'stone': p.role = freeRole(r => r !== p.role); if (p.extra === p.role) p.extra = null; p.info.push({k: 'stone', role: p.role}); this.tellThirdTeam(); break;
+      case 'claw': p.claw = true; p.info.push({k: 'claw'}); this.tellThirdTeam(); break;
+      case 'flask': t0.blockUntil = this.n + 2; p.info.push({k: 'artDone', c, id: t0.id}); break;
+      case 'brand': t0.branded = true; p.info.push({k: 'artDone', c, id: t0.id}); break;
+      case 'rod':   // back from the dead: a wolf comes back as a Villager, anyone else with a random village role
+        p.alive = true; p.prompt = null; p.extra = null;
+        if (isWolf(p)) { p.role = 'dan'; p.claw = false; } else p.role = freeRole(r => ROLE[r].t === 'v');
+        p.info.push({k: 'rod', role: p.role}); this.ev(['back', p.id]); break;
+      case 'amulet': this.amulet = {holder: p.id, had: new Set([p.id]), since: this.n}; p.info.push({k: 'amulet'}); break;
+      case 'shield': a.shield = {tonight: t0.id, last: null, day: this.n}; p.info.push({k: 'shieldOn', id: t0.id}); break;
+      case 'cloak': p.cloak = true; p.info.push({k: 'cloak'}); break;
+      case 'bow': t0.bowPending = true; t0.info.push({k: 'bowed'}); p.info.push({k: 'artDone', c, id: t0.id}); break;
+      case 'spear': { const k0 = this.kills; this.kill(t0, 'art'); if (this.kills !== k0) this.ev(['spear', t0.id, t0.role]); break; }
+      case 'orb':
+        if (T.every(isPack)) { this.ev(['orb']); this.finish('village'); }
+        else { p.info.push({k: 'orbMiss', id: T[0].id, y: T[1].id}); this.kill(p, 'art'); }
+        break;
+      case 'ruby': this.rubyQ.push(...ids); p.info.push({k: 'rubyDone', id: ids[0], y: ids[1]}); break;
+      case 'diamond':
+        if (t0.art && t0.art.state === 'active' && ART[t0.art.card].g) { const g = t0.art.card; t0.art.state = 'denied'; p.info.push({k: 'denyHit', id: t0.id, c: g}); t0.info.push({k: 'denied', c: g}); }
+        else if (this.amulet && this.amulet.holder === t0.id) { this.amulet = null; p.info.push({k: 'denyHit', id: t0.id, c: 'amulet'}); t0.info.push({k: 'denied', c: 'amulet'}); }
+        else p.info.push({k: 'denyMiss', id: t0.id});
+        break;
+    }
+  }
+  passAmulet(p, id) {
+    const q = this.find(id); this.amulet.had.add(id); this.amulet.holder = id; this.amulet.since = this.n;
+    p.info.push({k: 'amuletGave', id}); q.info.push({k: 'amuletGot'});
+  }
+  // each morning: the amulet holder must pass it on; with nobody left who never held it, the amulet fades
+  artMorning() {
+    if (this.setup.mode !== 'artifact' || !this.amulet) return;
+    const h = this.find(this.amulet.holder);
+    if (!h || !h.alive) this.amulet = null;
+    else if (this.amulet.since < this.n && !this.alive().some(q => !this.amulet.had.has(q.id))) { h.info.push({k: 'amuletGone'}); this.amulet = null; }
+  }
+  // Ruby of Kismet: the chosen players play their unused card one after the other
+  processRuby() {
+    while (this.rubyQ.length) {
+      if (this.players.some(q => q.art && q.art.forced)) return;
+      const q = this.find(this.rubyQ.shift());
+      if (!q || !q.alive || !q.art || q.art.state !== 'ready' || q.art.card === 'rod') continue;
+      q.art.forced = true;
+      const task = this.artTasks(q).find(x => x.op === 'play');
+      if (!task) { q.art.forced = false; continue; }
+      q.info.push({k: 'forced', c: q.art.card});
+      if (!task.n || q.bot || this.flushing) return this.artAct(q, {op: 'play', targets: shuffle(task.options.slice()).slice(0, task.n)});
+      return;
+    }
+  }
+  // the debate is over: whatever is still owed (Bow victim's pick, forced Ruby plays, the amulet hand-over) happens at random
+  flushArt() {
+    if (this.setup.mode !== 'artifact' || this.sub !== 'debate') return;
+    this.flushing = true;
+    for (let guard = 0; guard < 60 && this.phase !== 'end'; guard++) {
+      let did = false;
+      for (const q of this.players) for (const task of this.artTasks(q)) {
+        if (task.op === 'bow' || task.op === 'pass' || (task.op === 'play' && task.forced)) { this.artAct(q, {op: task.op, targets: shuffle(task.options.slice()).slice(0, task.n)}); did = true; }
+        if (this.phase === 'end') break;
+      }
+      if (!did && !this.rubyQ.length) break;
+      if (!did) this.processRuby();
+    }
+    this.flushing = false; this.rubyQ = [];
+    for (const q of this.players) { q.bowPending = false; if (q.art) q.art.forced = false; }
+  }
+  // bots: sometimes play their card during the debate; always answer what they owe (Bow, Ruby, amulet, shield)
+  botsArt(owedOnly) {
+    if (this.setup.mode !== 'artifact') return;
+    for (const b of this.players.filter(q => q.bot && q.art)) {
+      const t = setTimeout(() => {
+        this.botTimers.delete(t);
+        for (const task of this.artTasks(b)) {
+          if (task.op === 'play' && !task.forced && (owedOnly || Math.random() > .3)) continue;
+          this.artAct(b, {op: task.op, targets: shuffle(task.options.slice()).slice(0, task.n)});
+          if (this.sub !== 'debate') return;
+        }
+      }, 2500 + Math.random() * 5000);
+      this.botTimers.add(t);
+    }
+  }
+  // Diary of the Insomniac: at dawn, did the nearest living player on each side wake up last night?
+  diaryNews() {
+    if (this.setup.mode !== 'artifact' || !this.night) return;
+    const ring = this.players;
+    for (const o of this.alive()) if (this.artOn(o, 'diary') && o.art.day < this.n) {
+      const i = ring.indexOf(o), near = [];
+      for (const dir of [-1, 1]) for (let k = 1; k < ring.length; k++) { const q = ring[((i + dir * k) % ring.length + ring.length) % ring.length]; if (q.alive && q !== o) { if (!near.includes(q)) near.push(q); break; } }
+      for (const q of near) o.info.push({k: this.night.woke.has(q.id) ? 'diaryY' : 'diaryN', id: q.id});
+    }
+  }
+
   /* ---------- timers, bots ---------- */
   wait(sec, fn) { clearTimeout(this.timer); this.deadline = Date.now() + sec * 1000; this.onTime = fn; this.timer = setTimeout(() => this.timeout(), sec * 1000); this.push(); }
   timeout() { clearTimeout(this.timer); for (const t of this.botTimers) clearTimeout(t); this.botTimers.clear(); const fn = this.onTime; this.onTime = null; if (fn) fn(); }
-  stopTimers() { clearTimeout(this.timer); this.onTime = null; for (const t of this.botTimers) clearTimeout(t); this.botTimers.clear(); }
+  stopTimers() { this.rubyQ = []; clearTimeout(this.timer); this.onTime = null; for (const t of this.botTimers) clearTimeout(t); this.botTimers.clear(); }
   clearPrompts() { this.players.forEach(q => { q.prompt = null; }); }
   botsAct() {
     for (const b of this.players.filter(q => q.bot && q.prompt && !q.prompt.done)) {
@@ -419,7 +601,7 @@ class Room {
   }
   seanceTalk(p) { return this.phase === 'night' && this.sub === 'seance' && !!this.night && !!this.night.seance && ((p.alive && p.role === 'dong') || (!p.alive && p.id === this.night.seance)); }
   loveTalk(p) { return this.phase === 'night' && this.sub === 'lovers' && p.alive && this.lovers.includes(p.id); }
-  wolfTalk(p) { return this.phase === 'night' && this.sub === 'soi' && p.alive && PACK.has(p.role); }
+  wolfTalk(p) { return this.phase === 'night' && this.sub === 'soi' && p.alive && isPack(p); }
   chat(p, text) {
     text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 300); if (!text) return;
     // night: the village sleeps and nobody may chat, except the living pack in its own den during the wolves' turn
@@ -441,7 +623,7 @@ class Room {
   ev(e) { this.log.push(e); if (this.log.length > 60) this.log.shift(); }
   push() { for (const q of this.players) if (q.ws) q.ws.send(JSON.stringify(this.view(q))); }
   view(me) {
-    const inGame = this.phase !== 'lobby', over = this.phase === 'end', pack = inGame && PACK.has(me.role);
+    const inGame = this.phase !== 'lobby', over = this.phase === 'end', pack = inGame && isPack(me);
     const night = this.phase === 'night', actor = !!(me.prompt && night);
     return {
       t: 'state', now: Date.now(), code: this.code, phase: this.phase, sub: this.sub, n: this.n || 0, deadline: this.deadline,
@@ -449,9 +631,10 @@ class Room {
       mayor: this.mayor || null, couple: over && this.lovers && this.lovers.length === 2 ? this.lovers : null,   // revealed to everyone when the game ends
       players: this.players.map(q => ({id: q.id, name: q.name, host: q.host, bot: q.bot, online: q.bot || !!q.ws, alive: q.alive, ready: !!q.ready,
         // roles stay secret until the game ends, even after death: you see your own, and the pack sees the pack (the White Wolf passes as a plain wolf)
-        role: inGame && (over || q === me || (pack && PACK.has(q.role))) ? (pack && q.role === 'trang' && q !== me && !over ? 'soi' : q.role) : null})),
-      you: {id: me.id, token: me.token, host: me.host, role: me.role, alive: me.alive, info: me.info.slice(-10),
-        lovers: this.lovers && this.lovers.includes(me.id) ? this.lovers : null, pack: pack ? this.players.filter(q => PACK.has(q.role)).map(q => q.id) : null,
+        role: inGame && (over || q === me || (pack && isPack(q))) ? (pack && (q.role === 'trang' || q.claw) && q !== me && !over ? 'soi' : q.role) : null,
+        card: over && q.art ? q.art.card : null, cardUsed: over && q.art ? q.art.state !== 'ready' : null})),
+      you: {id: me.id, token: me.token, host: me.host, role: me.role, alive: me.alive, info: me.info.slice(-14), claw: !!me.claw, extra: me.extra || null, art: inGame ? this.artView(me) : null,
+        lovers: this.lovers && this.lovers.includes(me.id) ? this.lovers : null, pack: pack ? this.players.filter(q => isPack(q)).map(q => q.id) : null,
         prompt: me.prompt, sleeping: night && me.alive && !actor, den: this.wolfTalk(me) ? 'wolf' : this.loveTalk(me) ? 'love' : this.seanceTalk(me) ? 'seance' : null,
         hear: this.players.filter(q => q !== me && this.hears(me, q)).map(q => q.id), audience: this.players.filter(q => q !== me && this.hears(q, me)).map(q => q.id)}
     };
