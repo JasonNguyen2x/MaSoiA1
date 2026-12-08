@@ -6,12 +6,13 @@ const DATA = require('../shared/roles.js');
 const ROLE = Object.fromEntries(DATA.roles.map(r => [r.id, r]));
 const PLAYABLE = DATA.roles.filter(r => r.ready && r.t !== 'x').map(r => r.id);
 const PACK = new Set(['soi', 'trang', 'soiden', 'suong', 'gayme']);   // hunt together at night, share the den
-const WOLF_TEAM = new Set(['soi', 'soiden', 'suong', 'gayme']);        // win with the wolves (the White Wolf plays alone)
+const WOLF_TEAM = new Set(['soi', 'soiden', 'suong', 'gayme']);   // 'soiden' = the Cursed Wolf (Sói Nguyền)        // win with the wolves (the White Wolf plays alone)
 const LONERS = new Set(['trang', 'sat', 'lua', 'ninja']);              // win only as the last one standing
 const UNIQUE = PLAYABLE.filter(id => id !== 'dan' && id !== 'soi');    // at most one of each in a line-up
 // night order. 'lovers': right after Cupid on night 1, the two lovers wake, see each other and may whisper.
-// The Mist Wolf acts before the Seer (its shroud fools her), the Little Girl wakes with the pack to peek.
-const NIGHT = ['cup', 'lovers', 'suong', 'tien', 'dong', 'soi', 'trang', 'gayme', 'bao', 'thu', 'phu', 'sat', 'lua', 'ninja', 'goi', 'qua'];
+// The Mist Wolf acts before the Seer (its shroud fools her), the Little Girl wakes with the pack to peek,
+// the Cursed Wolf ('soiden') wakes alone right after the pack and sees its chosen victim.
+const NIGHT = ['cup', 'lovers', 'suong', 'tien', 'dong', 'soi', 'soiden', 'trang', 'gayme', 'bao', 'thu', 'phu', 'sat', 'lua', 'ninja', 'goi', 'qua'];
 const MAX_NIGHTS = 40;  // safety net: a stalled game ends in a draw
 const MAXP = 12, MINP = 4;
 // the wolves' turn never ends before the howl has finished: clients start the 3.85 s howl (client/audio/wolf-howl.mp3) 0.25 s into the turn
@@ -115,7 +116,7 @@ class Room {
     this.push();
   }
   has(role) { return (this.setup.roles[role] | 0) > 0; }
-  // which side a player plays for right now (a Black Wolf infection changes it)
+  // which side a player plays for right now (a Cursed Wolf curse changes it)
   teamOf(q) { return WOLF_TEAM.has(q.role) ? 'w' : ROLE[q.role] && ROLE[q.role].t === 's' ? 'solo-' + q.role : 'v'; }
   // lovers from two different sides (e.g. a wolf and a villager) leave their old sides and form a third team:
   // they win only as the last two alive, and neither old side can win while they live
@@ -137,6 +138,7 @@ class Room {
     if (step === 'goi' && this.reviveUsed) return [];
     if (step === 'thu' && !this.beast) return [];
     if (step === 'dong' && !this.players.some(q => !q.alive)) return [];
+    if (step === 'soiden' && this.infectUsed) return [];   // the curse is spent: fake turn from now on
     return this.alive().filter(q => q.role === step);
   }
   nextStep() {
@@ -153,12 +155,13 @@ class Room {
       else if (s === 'soi' && a.role === 'be') pr = {kind: 'peek', options: []};
       else if (s === 'cup') pr = {kind: 'pick', min: 2, max: 2, options: alive};
       else if (s === 'tien') pr = {kind: 'pick', min: 1, max: 1, options: alive.filter(id => id !== a.id)};
-      else if (s === 'soi') pr = {kind: 'pick', min: 1, max: 1, options: this.alive().filter(q => !PACK.has(q.role) && !(this.lovers.includes(a.id) && this.lovers.includes(q.id))).map(q => q.id), wolfVote: true, canInfect: a.role === 'soiden' && !this.infectUsed};
+      else if (s === 'soi') pr = {kind: 'pick', min: 1, max: 1, options: this.alive().filter(q => !PACK.has(q.role) && !(this.lovers.includes(a.id) && this.lovers.includes(q.id))).map(q => q.id), wolfVote: true};
       else if (s === 'trang') pr = {kind: 'pick', min: 1, max: 1, options: this.alive().filter(q => q.role === 'soi').map(q => q.id), skip: true};
       else if (s === 'bao') pr = {kind: 'pick', min: 1, max: 1, options: alive.filter(id => id !== this.lastGuard)};
       else if (s === 'phu') pr = {kind: 'witch', victim: this.night.target, canSave: this.heal && !!this.night.target, canPoison: this.poison, options: alive.filter(id => id !== a.id)};
       else if (s === 'lovers') pr = {kind: 'lovers', partner: this.lovers.find(id => id !== a.id), mixed: this.mixedLovers(), options: []};
       else if (s === 'qua') pr = {kind: 'pick', min: 1, max: 1, options: alive, skip: true};
+      else if (s === 'soiden') pr = {kind: 'curse', victim: this.night.target, options: []};   // curse the pack's victim, or let it die
       else if (s === 'suong') pr = {kind: 'pick', min: 1, max: 1, options: alive, skip: true};
       else if (s === 'dong' || s === 'goi') pr = {kind: 'pick', min: 1, max: 1, options: dead, skip: true};
       else if (s === 'gayme') pr = {kind: 'pick', min: 1, max: 1, options: this.alive().filter(q => !PACK.has(q.role)).map(q => q.id), skip: true};
@@ -184,6 +187,9 @@ class Room {
       if (m.save && pr.canSave) { this.night.save = true; this.heal = false; }
       if (ids[0] && pr.canPoison) { this.night.poison = ids[0]; this.poison = false; }
       pr.done = true;
+    } else if (pr.kind === 'curse') {
+      if (m.curse && pr.victim && !this.infectUsed) this.night.infect = true;
+      pr.done = true;
     } else if (pr.kind === 'peek') {
       pr.done = true;
       if (m.peek) {   // the Little Girl sees one wolf; 30 % of the time the pack catches her and she dies at dawn
@@ -196,7 +202,7 @@ class Room {
     } else if (m.skip && pr.skip) pr.done = true;
     else {
       if (ids.length < pr.min || ids.length > pr.max) return;
-      if (s === 'soi') { this.night.wolf[p.id] = ids[0]; pr.choice = ids[0]; pr.done = true; if (m.infect && pr.canInfect) this.night.infect = true; this.pushWolfVotes(); }
+      if (s === 'soi') { this.night.wolf[p.id] = ids[0]; pr.choice = ids[0]; pr.done = true; this.pushWolfVotes(); }
       else {
         pr.done = true; pr.choice = ids;
         if (s === 'cup') { this.lovers = ids; for (const id of ids) { const q = this.find(id), o = this.find(ids.find(x => x !== id) || id); q.info.push({k: 'lover', id: o.id}); } this.tellThirdTeam(); }
@@ -241,7 +247,7 @@ class Room {
     const T = N.target && this.find(N.target);
     if (T && T.alive && N.guard !== T.id && !N.save) {
       if (this.beast && N.beastOn === T.id && this.alive().some(q => q.role === 'thu')) { this.beast = false; this.ev(['beast']); }   // the spirit beast dies instead
-      else if (N.infect && !this.infectUsed) { this.infectUsed = true; T.role = 'soi'; T.info.push({k: 'infected'}); this.tellThirdTeam(); }               // Black Wolf: turned, not killed
+      else if (N.infect && !this.infectUsed) { this.infectUsed = true; T.role = 'soi'; T.info.push({k: 'infected'}); this.tellThirdTeam(); }               // Cursed Wolf: turned, not killed
       else dead.push([T.id, 'kill']);
     }
     if (N.white) dead.push([N.white, 'white']);
@@ -368,7 +374,7 @@ class Room {
         if (pr.kind === 'peek') return this.act(b, {peek: Math.random() < .5});
         if (pr.kind === 'lua') return this.act(b, pr.canIgnite && (pr.doused.length >= 2 || Math.random() < .3) ? {ignite: true} : pr.options.length ? {targets: [pick(pr.options)]} : {skip: true});
         if (pr.kind === 'pick' && !pr.options.length) return this.act(b, {skip: true});
-        if (pr.canInfect && Math.random() < .3) return this.act(b, {targets: [pick(pr.options)], infect: true});
+        if (pr.kind === 'curse') return this.act(b, {curse: !!pr.victim && Math.random() < .4});
         if (pr.kind === 'witch') return this.act(b, {save: pr.canSave && Math.random() < .5, targets: pr.canPoison && Math.random() < .2 ? [pick(pr.options)] : []});
         if (pr.skip && Math.random() < .3) return this.act(b, {skip: true});
         const opts = shuffle(pr.options.slice()); this.act(b, {targets: opts.slice(0, pr.min || 1)});

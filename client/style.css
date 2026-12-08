@@ -115,6 +115,10 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
 .tgt[aria-pressed=true]{border-color:var(--gold);background:rgba(255,181,71,.2)}
 .tgt .vc{font-size:12px;padding:2px 7px;border-radius:999px;background:var(--red);color:#fff;font-variant-numeric:tabular-nums}
 .tgt.victim{border-color:var(--red)}
+/* the Cursed Wolf's choice */
+.cursebox b{color:#ff7fa8}
+.btn.cursebtn{background:#c2417a;border-color:#c2417a;color:#fff}
+.btn.cursebtn:hover{background:#d4508a}
 hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0 12px}
 .prow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
