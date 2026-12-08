@@ -8,10 +8,10 @@ window.MSScene = function (stage, cv, D, opt = {}) {
   let seed = 20261208; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const renderer = new T.WebGLRenderer({canvas: cv, antialias: true, powerPreference: 'high-performance'});
-  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1.75));
+  const renderer = new T.WebGLRenderer({canvas: cv, antialias: !low, powerPreference: 'high-performance'});
+  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 1.75)); // adapt() lowers it if the device can't keep up
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = !low; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !low; renderer.info.autoReset = false; renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
   const cam = new T.PerspectiveCamera(40, 1, .1, 900); cam.position.set(10.5, 6.6, 12.8);
   const ctl = new T.OrbitControls(cam, cv);
@@ -63,7 +63,7 @@ window.MSScene = function (stage, cv, D, opt = {}) {
   const pmrem = new T.PMREMGenerator(renderer);
   const envFrom = (t, b, hz) => { const s = new T.Scene(); s.add(new T.Mesh(new T.SphereGeometry(50, 32, 16), skyMat({top: {value: t}, bot: {value: b}, hor: {value: hz}}))); return pmrem.fromScene(s, .04).texture; };
   const envN = envFrom(C('#0b1830'), C('#141c26'), C('#1d2a40')), envD = envFrom(C('#5d93cf'), C('#56603e'), C('#e8d9b8'));
-  scene.environment = envN;
+  scene.environment = low ? null : envN;
 
   const starPos = []; for (let i = 0; i < 1400; i++) { const u = rnd() * 6.283, v = .05 + Math.pow(rnd(), .7) * 1.45, r = 420; starPos.push(Math.cos(u) * Math.cos(v) * r, Math.sin(v) * r, Math.sin(u) * Math.cos(v) * r); }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute(starPos, 3));
@@ -110,17 +110,18 @@ window.MSScene = function (stage, cv, D, opt = {}) {
   const blocked = (x, z) => (x > -8.6 && x < 8.6 && z < -9.6 && z > -21) || (z > -1.8 && z < 1.8 && x < -8.8) || (Math.abs(x) < 2 && z < -8.6 && z > -12) || Math.hypot(x - 12.5, z + 6) < 2.6 || HOUSES.some(([a, r]) => Math.hypot(x - Math.cos(a) * r, z - Math.sin(a) * r) < 3.4);
   const HOUSES = [[.55, 17.2], [1.3, 17.6], [2.05, 16.6], [2.7, 17.6], [3.85, 17.2]];
   const o3 = new T.Object3D();
-  { const N = low ? 2500 : 9000, g = new T.InstancedMesh(bladeGeo(3, .55, .07, '#1f3a16', '#8fae4c'), windMat(), N); let k = 0;
+  { const N = low ? 1600 : 9000, g = new T.InstancedMesh(bladeGeo(3, .55, .07, '#1f3a16', '#8fae4c'), windMat(), N); let k = 0;
     while (k < N) { const a = rnd() * 6.283, r = 9.6 + Math.sqrt(rnd()) * 17.4, x = Math.cos(a) * r, z = Math.sin(a) * r; if (blocked(x, z)) continue;
       o3.position.set(x, 0, z); o3.rotation.set(0, rnd() * 6.283, 0); const s = .6 + rnd() * .9; o3.scale.set(s, s * (.7 + rnd() * .7), s); o3.updateMatrix(); g.setMatrixAt(k, o3.matrix);
       const v = .75 + rnd() * .4; g.setColorAt(k, new T.Color(v, v * (.95 + rnd() * .1), v * .85)); k++; }
     g.receiveShadow = true; scene.add(g); }
-  { const N = low ? 1500 : 7000, g = new T.InstancedMesh(bladeGeo(6, .75, .1, '#2d4a1c', '#a9c25a'), windMat(), N); let k = 0;
+  if (!low) { const N = 5000, g = new T.InstancedMesh(bladeGeo(6, .75, .1, '#2d4a1c', '#a9c25a'), windMat(), N); let k = 0;
     while (k < N) { const x = (rnd() - .5) * 170, z = (rnd() - .5) * 170, r = Math.hypot(x, z); if (r < 31 || r > 84) continue;
       const gx = Math.round(x / 1.3) * 1.3 + (rnd() - .5) * .2, gz = Math.round(z / 1.3) * 1.3 + (rnd() - .5) * .2;
       o3.position.set(gx, -.08, gz); o3.rotation.set(0, rnd() * 6.283, 0); const s = .8 + rnd() * .5; o3.scale.set(s, s, s); o3.updateMatrix(); g.setMatrixAt(k, o3.matrix); k++; }
     scene.add(g); }
 
+  const karstM = std({vertexColors: true, roughness: 1, flatShading: true});
   { const rock = C('#3a4644'), veg = C('#34502c'), dark = C('#1f2a29');
     for (let i = 0; i < 26; i++) { const g = new T.IcosahedronGeometry(1, 3), p = g.attributes.position, cols = [];
       for (let v = 0; v < p.count; v++) { let x = p.getX(v), y = p.getY(v), z = p.getZ(v); const n = X.fbm((x + 2) * 1.6 + i * 3, (y + 2) * 2.4 + z, 64, 3), r = .78 + n * .5;
@@ -128,7 +129,7 @@ window.MSScene = function (stage, cv, D, opt = {}) {
         const c = dark.clone().lerp(rock, Math.min(1, (y + .2) * 1.4)).lerp(veg, Math.max(0, Math.min(1, (y - .2) * 2.2 + (n - .5)))); cols.push(c.r, c.g, c.b); }
       g.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
       const a = i / 26 * 6.283 + rnd() * .2, r = 120 + rnd() * 90, h = 30 + rnd() * 45, w = 9 + rnd() * 12;
-      const k = mesh(g, std({vertexColors: true, roughness: 1, flatShading: true}), Math.cos(a) * r, h * .18, Math.sin(a) * r, scene, false); k.scale.set(w, h, w * (.7 + rnd() * .5)); k.rotation.y = rnd() * 6; } }
+      const k = mesh(g, karstM, Math.cos(a) * r, h * .18, Math.sin(a) * r, scene, false); k.scale.set(w, h, w * (.7 + rnd() * .5)); k.rotation.y = rnd() * 6; } }
 
   /* ---------- helpers: roofs, lanterns, text plates ---------- */
   function hipRoof(W, Dp, H, lift, mat, tile = 4) {
@@ -183,7 +184,7 @@ window.MSScene = function (stage, cv, D, opt = {}) {
   mesh(new T.ConeGeometry(.22, .5, 12), M.gold, 0, 8.05, 0, dinh);
   const sign = mesh(new T.PlaneGeometry(3.6, .9), std({map: plate('ĐÌNH LÀNG', 512, 128, 64, '#2a0e08', '#e0b04a'), roughness: .4, metalness: .2}), 0, 3.82, 3.58, dinh, false);
   for (const x of [-4.5, -1.5, 1.5, 4.5]) lantern(x, 3.35, 3.4, true, dinh);
-  const dl = new T.PointLight(C('#ff8a4a'), 1.3, 16, 2); dl.position.set(0, 2.8, 4.2); dinh.add(dl);
+  if (!low) { const dl = new T.PointLight(C('#ff8a4a'), 1.3, 16, 2); dl.position.set(0, 2.8, 4.2); dinh.add(dl); }
   /* drum and incense burner */
   const drum = grp(-5.2, .8, 5.6, dinh);
   for (const sx of [-1, 1]) mesh(new T.BoxGeometry(.14, 2.1, .14), M.woodV, sx * .9, .25, 0, drum);
@@ -287,6 +288,48 @@ window.MSScene = function (stage, cv, D, opt = {}) {
   const fG = new T.BufferGeometry(); fG.setAttribute('position', new T.BufferAttribute(ff, 3));
   const flies = new T.Points(fG, new T.PointsMaterial({color: C('#d8ff7a'), size: .12, transparent: true, blending: T.AdditiveBlending, depthWrite: false})); scene.add(flies);
 
+  /* ---------- static batching: meshes that never move and share a material become one mesh = one draw call ---------- */
+  // meshes are also grouped by a 14 m grid cell, so each merged chunk can still be culled (camera and shadow passes)
+  function mergeStatic(root, skip, cell = 14) {
+    if (opt.noMerge) return 0;
+    root.updateMatrixWorld(true); const wp = new T.Vector3();
+    const inv = new T.Matrix4().copy(root.matrixWorld).invert(), groups = new Map();
+    root.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || o.userData.keep || o === root || (skip && skip(o))) return;
+      if (Array.isArray(o.material) || o.material.isShaderMaterial) return;
+      o.getWorldPosition(wp);
+      const key = [Math.floor(wp.x / cell), Math.floor(wp.z / cell), o.material.uuid, o.castShadow, o.receiveShadow, o.customDepthMaterial ? o.customDepthMaterial.uuid : '', o.renderOrder].join('|');
+      if (!groups.has(key)) groups.set(key, []); groups.get(key).push(o);
+    });
+    const m4 = new T.Matrix4(), n3 = new T.Matrix3(), v = new T.Vector3();
+    let merged = 0;
+    for (const list of groups.values()) {
+      if (list.length < 2) continue;
+      const col = !!list[0].material.vertexColors, pos = [], nor = [], uv = [], cl = [];
+      for (const o of list) {
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, Cc = g.attributes.color;
+        m4.multiplyMatrices(inv, o.matrixWorld); n3.getNormalMatrix(m4);
+        for (let i = 0; i < P.count; i++) {
+          v.fromBufferAttribute(P, i).applyMatrix4(m4); pos.push(v.x, v.y, v.z);
+          if (N) { v.fromBufferAttribute(N, i).applyMatrix3(n3).normalize(); nor.push(v.x, v.y, v.z); } else nor.push(0, 1, 0);
+          if (U) uv.push(U.getX(i), U.getY(i)); else uv.push(0, 0);
+          if (col) { if (Cc) cl.push(Cc.getX(i), Cc.getY(i), Cc.getZ(i)); else cl.push(1, 1, 1); }
+        }
+        if (g !== o.geometry) g.dispose();
+      }
+      const mg = new T.BufferGeometry();
+      mg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); mg.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); mg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      if (col) mg.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
+      mg.computeBoundingSphere();
+      const a = list[0], mm = new T.Mesh(mg, a.material); mm.castShadow = a.castShadow; mm.receiveShadow = a.receiveShadow; mm.renderOrder = a.renderOrder;
+      if (a.customDepthMaterial) mm.customDepthMaterial = a.customDepthMaterial;
+      for (const o of list) o.parent.remove(o);
+      root.add(mm); merged += list.length;
+    }
+    return merged;
+  }
+  mergeStatic(scene);
+
   /* ---------- villagers ---------- */
   const SHIRT = ['#2f3b55', '#6b4a32', '#e9e2d0', '#1f2326', '#4a5a3a', '#7a2f2a', '#3a5f6f', '#8a6a3a', '#d6cdb8', '#2b4a3a', '#5a3a4a', '#a0522d'];
   const PANTS = ['#1a1a1c', '#2a2622', '#3a3530'], SKIN = ['#d9a982', '#c69270', '#b5805e', '#e0b896'];
@@ -323,7 +366,8 @@ window.MSScene = function (stage, cv, D, opt = {}) {
     if (i % 4 === 0) { mesh(new T.ConeGeometry(.42, .27, 28, 1, true), std({map: X.tex('hat'), side: T.DoubleSide, roughness: .85}), 0, 1.49, .02, b); }
     else if (i % 4 === 2) { const s = mesh(new T.TorusGeometry(.15, .045, 8, 24), std({color: C('#1c1c1c'), map: M.fabric}), 0, 1.36, 0, b); s.rotation.x = Math.PI / 2 - .2; mesh(new T.SphereGeometry(.165, 16, 10, 0, 6.283, 0, 1.3), hair, 0, 1.29, -.01, b); }
     else { const hh = mesh(new T.SphereGeometry(.168, 18, 12, 0, 6.283, 0, 1.55), hair, 0, 1.285, -.015, b); hh.scale.set(1, 1.1, 1.05); if (i % 2) mesh(new T.SphereGeometry(.07, 10, 8), hair, 0, 1.3, -.17, b); }
-    const em = new T.MeshBasicMaterial({color: C('#ff2a1a')}), eyes = [-1, 1].map(sx => { const e = mesh(new T.SphereGeometry(.028, 8, 6), em, sx * .055, 1.3, .172, b, false); e.visible = false; return e; });
+    const em = new T.MeshBasicMaterial({color: C('#ff2a1a')}), eyes = [-1, 1].map(sx => { const e = mesh(new T.SphereGeometry(.028, 8, 6), em, sx * .055, 1.3, .172, b, false); e.visible = false; e.userData.keep = true; return e; });
+    mergeStatic(b, null, 1e9);
     const ring = new T.Mesh(new T.RingGeometry(.9, 1.04, 48), new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .9, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending}));
     ring.rotation.x = -Math.PI / 2; ring.position.y = .05; ring.visible = false; g.add(ring);
     const lab = new T.Sprite(new T.SpriteMaterial({map: label(nm), transparent: true, depthWrite: false})); lab.scale.set(1.2, .3, 1); lab.position.y = 1.95; g.add(lab);
@@ -365,14 +409,31 @@ window.MSScene = function (stage, cv, D, opt = {}) {
 
   /* ---------- loop ---------- */
   const HN = C('#3b5a8f'), HD = C('#cfe6ff'), GN = C('#14191e'), GD = C('#5a6b3a'), MC = C('#a8bcff'), SC = C('#fff0d4'), CN = C('#3a4660'), CD = C('#ffffff');
-  const tmp = new T.Vector3(); let t0 = performance.now(), envDay = false;
+  const tmp = new T.Vector3(); let t0 = performance.now(), envDay = false, frames = 0;
+  /* frame pacing: skip all work while paused (night veil fully covers the scene), cap low mode at ~30 fps,
+     and scale the render resolution to what the device actually sustains */
+  let paused = false, lastDraw = 0, winStart = performance.now(), winFrames = 0, goodWins = 0;
+  const dprMax = low ? 1 : Math.min(devicePixelRatio, 1.75), target = low ? 29 : 52;
+  let dpr = dprMax;
+  function adapt(now) {
+    winFrames++; const el = now - winStart; if (el < 2000) return;
+    const fps = winFrames / el * 1000; winStart = now; winFrames = 0;
+    if (el > 4000) return; // the tab was hidden or paused: this window says nothing about speed
+    let next = dpr;
+    if (fps < target - 7 && dpr > .6) { next = Math.max(.6, dpr - .15); goodWins = 0; }
+    else if (fps >= target - 1) { if (++goodWins >= 3 && dpr < dprMax) { next = Math.min(dprMax, dpr + .1); goodWins = 0; } }
+    else goodWins = 0;
+    if (next !== dpr) { dpr = next; renderer.setPixelRatio(dpr); fit(); }
+  }
   function tick(now) {
+    if (paused || (low && now - lastDraw < 31)) { requestAnimationFrame(tick); return; }
+    lastDraw = now;
     const dt = Math.min(.05, (now - t0) / 1000), t = now / 1000; t0 = now;
     k += (kT - k) * Math.min(1, dt * 1.4);
     skyU.top.value.copy(SKY.nt).lerp(SKY.dt, k); skyU.bot.value.copy(SKY.nb).lerp(SKY.db, k); skyU.hor.value.copy(SKY.nh).lerp(SKY.dh, k);
     scene.fog.color.copy(skyU.bot.value); scene.fog.density = .0085 - .004 * k;
-    if ((k > .5) !== envDay) { envDay = k > .5; scene.environment = envDay ? envD : envN; }
-    hemi.color.copy(HN).lerp(HD, k); hemi.groundColor.copy(GN).lerp(GD, k); hemi.intensity = .22 + .3 * k;
+    if (!low && (k > .5) !== envDay) { envDay = k > .5; scene.environment = envDay ? envD : envN; }
+    hemi.color.copy(HN).lerp(HD, k); hemi.groundColor.copy(GN).lerp(GD, k); hemi.intensity = (low ? .5 : .22) + (low ? .45 : .3) * k;
     tmp.copy(moonP).lerp(sunP, k).normalize().multiplyScalar(110); dir.position.copy(tmp); dir.color.copy(MC).lerp(SC, k); dir.intensity = .5 + 1.55 * k;
     stars.material.opacity = 1 - k; moon[0].material.opacity = 1 - k; moon[1].material.opacity = (1 - k) * .7; sun[0].material.opacity = k; sun[1].material.opacity = k * .8;
     clouds.forEach(c => { c.material.color.copy(CN).lerp(CD, k); c.material.opacity = .25 + .35 * k; });
@@ -392,7 +453,9 @@ window.MSScene = function (stage, cv, D, opt = {}) {
       const tz = s.dead ? 1.45 : 0; s.b.rotation.z += (tz - s.b.rotation.z) * Math.min(1, dt * 3); s.b.position.x = -.35 * s.b.rotation.z / 1.45; s.b.position.y = .12 * s.b.rotation.z / 1.45;
       if (s.ring.visible) s.ring.material.opacity = s.pulse ? .5 + .45 * Math.sin(t * 5) : .85; });
     ctl.update();
+    renderer.info.reset(); // counts the whole frame, bloom passes included
     if (composer) composer.render(); else renderer.render(scene, cam);
+    frames++; adapt(now);
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
@@ -404,5 +467,10 @@ window.MSScene = function (stage, cv, D, opt = {}) {
     const r = cv.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, cam); const hit = ray.intersectObjects(hits)[0]; if (hit) pickCb(hit.object.userData.seat);
   });
-  return {view, relabel, setPlayers, set onPick(f) { pickCb = f; }, set autoRotate(v) { ctl.autoRotate = v && !reduce; }};
+  // stats(true): render one frame right now (works while the tab is hidden) and time it, GPU included via a 1-pixel read-back
+  function stats(measure) {
+    let ms = null;
+    if (measure) { const gl = renderer.getContext(), px = new Uint8Array(4), t = performance.now(); for (let n = 0; n < 5; n++) { renderer.info.reset(); if (composer) composer.render(); else renderer.render(scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } ms = +((performance.now() - t) / 5).toFixed(2); }
+    const i = renderer.info; return {calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, programs: (i.programs || []).length, dpr: renderer.getPixelRatio(), frames, msPerFrame: ms}; }
+  return {view, relabel, setPlayers, stats, set paused(v) { if (paused && !v) { t0 = performance.now(); winStart = t0; winFrames = 0; } paused = !!v; }, get dpr() { return dpr; }, set onPick(f) { pickCb = f; }, set autoRotate(v) { ctl.autoRotate = v && !reduce; }};
 };

@@ -6,7 +6,9 @@ const store = {get(k, d) { try { const v = localStorage.getItem(k); return v ===
 // per-tab session (sessionStorage): a reload resumes the seat, a second tab is a second player
 const sess = {get(k, d) { try { const v = sessionStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }, del(k) { try { sessionStorage.removeItem(k); } catch (e) {} }};
 let lang = store.get('ms_lang', 'vi');
-const low = store.get('ms_low', '0') === '1';
+// graphics: the player's own choice wins; otherwise phones, tablets and low-memory devices start on Low
+const autoLow = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600 || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+const low = store.get('ms_low', autoLow ? '1' : '0') === '1';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmt = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] == null ? '' : o[k]);
 
@@ -85,11 +87,11 @@ const card = id => { const r = ROLE[id]; return `<div class="rcard" style="--t:$
 
 /* ---------- 3D scene ---------- */
 let scene = null;
-try { scene = window.THREE && THREE.OrbitControls ? MSScene($('#stage'), $('#c'), D, {low}) : null; } catch (e) { console.error(e); }
+try { scene = window.THREE && THREE.OrbitControls ? MSScene($('#stage'), $('#c'), D, {low, noMerge: /[?&]nomerge=1(&|$)/.test(location.search)}) : null; } catch (e) { console.error(e); }
 if (scene) { scene.relabel('LÀNG GỐC ĐA'); scene.autoRotate = true; scene.setPlayers([]); scene.view({night: true, dead: new Set()}); }
 
 /* ---------- network ---------- */
-let ws = null, S = null, me = null, offset = 0, retry = 0, sel = [], witchSave = false, promptKey = '', seatIds = '', prevPhase = null, chats = [], denChats = [], denWasOpen = false, unread = false, leaving = false;
+let pauseT = null, ws = null, S = null, me = null, offset = 0, retry = 0, sel = [], witchSave = false, promptKey = '', seatIds = '', prevPhase = null, chats = [], denChats = [], denWasOpen = false, unread = false, leaving = false;
 const CFG = window.MS_CONFIG || {};
 const voice = MSVoice(o => send(o), {api: CFG.api || ''});
 const sfx = MSSfx(); sfx.on = store.get('ms_sound', '1') === '1'; sfx.musicOn = store.get('ms_music', '1') === '1';
@@ -139,7 +141,10 @@ function render() {
   $('#skipBtn').hidden = !(inGame && me.host && S.phase !== 'end');
   $('#dock').hidden = !inGame; if (!inGame) setSheet('');
   $('#dockFeed').classList.toggle('unread', unread);
-  document.body.classList.toggle('asleep', !!(inGame && me.sleeping));
+  const asleep = !!(inGame && me.sleeping);
+  document.body.classList.toggle('asleep', asleep);
+  // the veil is opaque once its 1.4 s fade ends: stop drawing the 3D scene nobody can see (saves battery on phones)
+  clearTimeout(pauseT); if (scene) { if (asleep) pauseT = setTimeout(() => { scene.paused = true; }, 1600); else scene.paused = false; }
   document.body.classList.toggle('ghost', !!(inGame && !me.alive && S.phase !== 'end'));
   if (!inRoom) { $('#prompt').hidden = true; $('#reveal').hidden = true; $('#endScr').hidden = true; if (scene) { scene.setPlayers([]); seatIds = ''; scene.view({night: true, dead: new Set()}); } return; }
   const key = S.phase + S.n + S.sub; if (key !== promptKey) { promptKey = key; sel = []; witchSave = false; }
@@ -383,7 +388,7 @@ $('#denForm').onsubmit = e => { e.preventDefault(); const v = $('#denIn').value.
 $('#chatForm').onsubmit = e => { e.preventDefault(); const v = $('#chatIn').value.trim(); if (v) { send({t: 'chat', text: v}); $('#chatIn').value = ''; } };
 document.addEventListener('click', () => { voice.unlock(); sfx.unlock(); }, {once: true});
 
-window.MS_DEBUG = {voice, get state() { return S; }}; // for testing in the console
+window.MS_DEBUG = {voice, get state() { return S; }, get scene() { return scene; }}; // for testing in the console
 /* ---------- boot ---------- */
 $('#nameIn').value = store.get('ms_name', '');
 const qr = new URLSearchParams(location.search).get('r'); if (qr) $('#codeIn').value = qr.toUpperCase().slice(0, 4);

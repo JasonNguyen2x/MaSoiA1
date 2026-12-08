@@ -6,7 +6,7 @@
    on 4G and on networks that block UDP (TURN over TCP/TLS 443). Add ?relay=1 to the page URL to force TURN for testing. */
 window.MSVoice = function (send, opt = {}) {
   const api = opt.api || '';
-  const forceRelay = /[?&]relay=1/.test(location.search);
+  const forceRelay = /[?&]relay=1(&|$)/.test(location.search);
   let ICE = {iceServers: [{urls: 'stun:stun.l.google.com:19302'}]}, iceUntil = 0, iceLoading = null, provider = 'stun-only';
   function loadIce() {
     if (Date.now() < iceUntil) return Promise.resolve();
