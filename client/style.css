@@ -182,17 +182,69 @@ body.asleep #veil{opacity:1;pointer-events:auto}
 #toast{position:fixed;z-index:50;left:50%;top:80px;transform:translateX(-50%);background:#1d2f52;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
 
-@media(max-width:1100px){#prompt{width:min(620px,calc(100% - 32px));bottom:240px}#feed{width:260px}}
-@media(max-width:820px){
-  body{overflow:auto}
-  .lgrid{grid-template-columns:1fr}
-  #side{top:auto;bottom:240px;left:12px;width:200px;max-height:34vh}
-  #feed{top:auto;height:220px;left:12px;right:12px;width:auto;bottom:12px}
-  #myCard{width:96px;height:134px;left:auto;right:16px;bottom:244px}
-  #myCard .rcard h2{font-size:13px}
-  #prompt{bottom:244px;left:12px;right:120px;transform:none;width:auto;min-width:0}
-  #den{top:70px;bottom:auto;height:min(40vh,320px);left:12px;right:12px;width:auto}
-  .brand h1{font-size:22px}
-  #gfxBtn{display:none}
+#menuBtn,#dock,.sheetX{display:none}
+.tools{order:4}#micBtn{order:3;margin-left:auto}#menuBtn{order:6}
+#micBtn:not([hidden])~.tools{margin-left:0}
+@media(max-width:1100px){#prompt{width:min(620px,calc(100% - 640px));min-width:340px}#feed{width:260px}}
+
+/* ---------- the tools (sound, music, language, graphics, skip, leave) always sit behind a hamburger menu ---------- */
+@media all{
+  #top{flex-wrap:nowrap}
+  #menuBtn{display:inline-flex;flex:none;width:44px;padding:0}
+  #micBtn:not([hidden])~#menuBtn{margin-left:0}
+  #phase[hidden]~#menuBtn,#micBtn[hidden]~#menuBtn{margin-left:auto}
+  .tools{display:none;position:fixed;top:62px;right:10px;left:auto;margin:0;flex-direction:column;align-items:stretch;gap:6px;width:min(260px,calc(100% - 20px));
+    padding:10px;background:rgba(10,19,35,.96);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  body.menu-open .tools{display:flex}
+  .tools .btn{justify-content:flex-start;width:100%}
 }
+/* ---------- phones and small tablets: one row of top bar, tools behind a hamburger, panels as bottom sheets ---------- */
+@media(max-width:820px){
+  body{overflow:hidden}
+  #top{flex-wrap:nowrap;gap:8px;padding:10px 10px 0;align-items:center}
+  .brand h1{font-size:20px;gap:6px}
+  #phase{min-width:0;flex:1 1 auto;padding:4px 6px 4px 4px;gap:6px;overflow:hidden}
+  #phName{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .pill{padding:6px 9px}
+  .timer{min-width:2.6em;font-size:15px}
+  #micBtn,#menuBtn{flex:none;width:44px;padding:0;margin-left:auto}
+  #phase:not([hidden])~#micBtn{margin-left:0}
+  #micTxt{display:none}
+  #micBtn:not([hidden])~#menuBtn{margin-left:0}
+  /* home + lobby sheets clear the top bar and scroll inside */
+  .sheet{top:64px;transform:translateX(-50%);max-height:calc(100% - 76px);padding:18px}
+  .sheet h2{font-size:26px}
+  .lgrid{grid-template-columns:1fr;gap:14px}
+  .code{font-size:36px}
+  #comp{grid-template-columns:1fr}
+  .lfoot{position:sticky;bottom:-18px;margin:14px -18px -18px;padding:12px 18px;background:rgba(10,19,35,.97);border-top:1px solid var(--line)}
+  .lfoot .btn.main{flex:1}
+  /* in game: a dock at the bottom opens one sheet at a time */
+  #dock{display:flex;position:fixed;z-index:12;left:10px;right:76px;bottom:10px;gap:8px}
+  #dock[hidden]{display:none!important}
+  #dock .btn{flex:1;padding:0 10px;position:relative}
+  #dock .btn[aria-pressed=true]{background:rgba(255,181,71,.2);border-color:var(--gold)}
+  #dock .btn.unread::after{content:"";position:absolute;top:8px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+  #side,#feed{display:none;position:fixed;top:auto;left:8px;right:8px;bottom:100px;width:auto;max-height:min(60vh,500px);z-index:13;border-radius:18px}
+  #side{padding:14px 14px 10px;overflow:auto}
+  body[data-sheet=side] #side,body[data-sheet=feed] #feed{display:flex;flex-direction:column}
+  #feed{height:min(60vh,500px)}
+  .sheetX{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:22px;cursor:pointer;color:var(--ink)}
+  #side .sheetX{position:absolute;top:8px;right:8px}
+  .tabs{grid-template-columns:1fr 1fr 40px;align-items:center}
+  .tabs .sheetX{order:3}
+  /* my role card: small, bottom right next to the dock */
+  #myCard{left:auto;right:10px;bottom:10px;width:58px;height:82px;z-index:31}
+  #myCard .rcard{padding:4px;gap:2px;border-width:2px;border-radius:12px;justify-content:center}
+  #myCard .rcard .emb{width:62%;margin-top:0}
+  #myCard .rcard h2{font-size:10px;line-height:1.1}
+  #myCard .rcard .team,#myCard .peek{display:none}
+  /* what you must do right now sits above the dock, never under it */
+  #prompt{left:8px;right:8px;bottom:102px;transform:none;width:auto;min-width:0;max-height:48vh;overflow:auto;padding:14px}
+  #prompt h3{font-size:19px}
+  .tgt{min-height:42px;padding:0 12px}
+  #den{top:62px;bottom:auto;height:min(36vh,300px);left:8px;right:8px;width:auto}
+  #toast{top:64px;max-width:calc(100% - 20px)}
+}
+@media(max-width:380px){.brand .a1{display:none}#phName{display:none}}
 @media(prefers-reduced-motion:reduce){.flip,#veil,#myCard,.moonic,.lovebox .hearts{transition:none;animation:none}}

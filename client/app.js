@@ -137,6 +137,8 @@ function render() {
   for (const id of ['#side', '#feed', '#phase', '#myCard']) $(id).hidden = !inGame;
   $('#micBtn').hidden = !inRoom; $('#leaveBtn').hidden = !inRoom;
   $('#skipBtn').hidden = !(inGame && me.host && S.phase !== 'end');
+  $('#dock').hidden = !inGame; if (!inGame) setSheet('');
+  $('#dockFeed').classList.toggle('unread', unread);
   document.body.classList.toggle('asleep', !!(inGame && me.sleeping));
   document.body.classList.toggle('ghost', !!(inGame && !me.alive && S.phase !== 'end'));
   if (!inRoom) { $('#prompt').hidden = true; $('#reveal').hidden = true; $('#endScr').hidden = true; if (scene) { scene.setPlayers([]); seatIds = ''; scene.view({night: true, dead: new Set()}); } return; }
@@ -162,7 +164,7 @@ function staticText() {
   const set = (sel, k) => { $(sel).textContent = t(k); };
   set('#hT', 'hT'); set('#nameL', 'nameL'); set('#createBtn', 'create'); set('#orT', 'orT'); set('#joinBtn', 'join'); set('#codeL', 'codeL'); set('#copyBtn', 'copy');
   set('#plT', 'plT'); set('#compT', 'compT'); set('#autoBtn', 'auto'); set('#botBtn', 'bot'); set('#startBtn', 'start'); set('#sideT', 'sideT'); set('#sendBtn', 'send');
-  set('#leaveBtn', 'leave'); set('#skipBtn', 'skipBtn'); set('#againBtn', 'again'); set('#revealHint', 'revealHint'); set('#endWait', 'endWait');
+  set('#leaveBtn', 'leave'); set('#dockSide', 'sideT'); set('#dockFeed', 'tabLog'); set('#skipBtn', 'skipBtn'); set('#againBtn', 'again'); set('#revealHint', 'revealHint'); set('#endWait', 'endWait');
   $('#nameIn').placeholder = t('namePh'); $('#chatIn').placeholder = t('chatPh');
   $('#langBtn').textContent = lang === 'vi' ? 'EN' : 'VI'; $('#gfxBtn').textContent = low ? t('gfxLo') : t('gfxHi');
   $('#musBtn').textContent = sfx.musicOn ? t('musOn') : t('musOff'); $('#musBtn').setAttribute('aria-pressed', String(sfx.musicOn));
@@ -170,7 +172,7 @@ function staticText() {
   $('#micTxt').textContent = voice.micOn ? t('micOn') : t('micOff'); $('#micBtn').setAttribute('aria-pressed', String(voice.micOn));
   renderTabs();
 }
-function renderTabs() { $('#tabLog').textContent = t('tabLog'); $('#tabChat').textContent = t('tabChat') + (unread ? ' •' : ''); }
+function renderTabs() { if ($('#dockFeed')) $('#dockFeed').classList.toggle('unread', unread); $('#tabLog').textContent = t('tabLog'); $('#tabChat').textContent = t('tabChat') + (unread ? ' •' : ''); }
 
 function renderLobby() {
   const host = me.host, n = S.players.length;
@@ -359,6 +361,19 @@ $('#sndBtn').onclick = () => { sfx.on = !sfx.on; store.set('ms_sound', sfx.on ? 
 $('#musBtn').onclick = () => { sfx.musicOn = !sfx.musicOn; store.set('ms_music', sfx.musicOn ? '1' : '0'); if (sfx.musicOn) sfx.music(trackFor(S)); staticText(); };
 $('#skipBtn').onclick = () => send({t: 'skip'});
 $('#leaveBtn').onclick = () => { send({t: 'leave'}); reset(); };
+/* phone layout: hamburger menu and bottom sheets */
+function setMenu(open) { document.body.classList.toggle('menu-open', open); $('#menuBtn').setAttribute('aria-expanded', String(open)); }
+function setSheet(name) {
+  document.body.dataset.sheet = name || '';
+  document.querySelectorAll('#dock [data-sheet]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sheet === name)));
+  if (name === 'feed' && !$('#chatBox').hidden) { unread = false; renderTabs(); }
+}
+$('#menuBtn').onclick = e => { e.stopPropagation(); setMenu(!document.body.classList.contains('menu-open')); };
+$('#tools').addEventListener('click', e => { if (e.target.closest('.btn')) setTimeout(() => setMenu(false), 150); });
+document.addEventListener('click', e => { if (document.body.classList.contains('menu-open') && !e.target.closest('#tools,#menuBtn')) setMenu(false); });
+$('#dock').onclick = e => { const b = e.target.closest('[data-sheet]'); if (b) setSheet(document.body.dataset.sheet === b.dataset.sheet ? '' : b.dataset.sheet); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => setSheet(''));
+addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); setSheet(''); } });
 $('#langBtn').onclick = () => { lang = lang === 'vi' ? 'en' : 'vi'; store.set('ms_lang', lang); render(); renderChat(); };
 $('#gfxBtn').onclick = () => { store.set('ms_low', low ? '0' : '1'); location.reload(); };
 $('#micBtn').onclick = async () => { try { await voice.setMic(!voice.micOn); } catch (e) { toast(t('mic')); } staticText(); };
