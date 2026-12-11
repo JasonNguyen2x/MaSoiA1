@@ -28,16 +28,27 @@ p.lead{color:var(--mute);margin:0 0 8px}
 .btn{font:600 15px 'Be Vietnam Pro',sans-serif;color:var(--ink);background:rgba(10,19,35,.8);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;cursor:pointer}
 .btn:hover{border-color:var(--gold)}
 .note{color:var(--mute);font-size:13px;margin-top:24px}
+.cand{display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px 14px;align-items:center;margin-bottom:14px}
+.cand b{font-family:Lexend,sans-serif}
+.cand .row{display:flex;flex-wrap:wrap;gap:8px}
+.cand audio{height:40px;max-width:100%}
+.cand .pick{font-size:12px;color:var(--gold);margin-left:4px}
+.cand .missing{color:var(--mute);font-size:13px}
+@media(max-width:600px){.cand{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main>
   <h1>Âm thanh Ma Sói A1</h1>
-  <p class="lead">Toàn bộ nhạc nền và hiệu ứng đang có trong game. Tất cả được tạo trực tiếp bằng code (Web Audio), không dùng file âm thanh.</p>
+  <p class="lead">Toàn bộ nhạc nền và hiệu ứng đang có trong game. Nhạc nền là file do ACE-Step 1.5 tạo (client/audio/music), tiếng sói hú là file ghi âm, các hiệu ứng khác tạo bằng code (Web Audio). Nếu file nhạc không tải được, game tự phát bản nhạc tạo bằng code.</p>
   <div class="bar"><button class="btn" id="stopAll">Dừng tất cả</button><button class="btn" id="playAll">Nghe lần lượt các hiệu ứng</button></div>
 
   <h2>Nhạc nền</h2>
   <div class="grid music" id="music"></div>
+
+  <h2>Bản ứng viên tạo bằng ACE-Step 1.5</h2>
+  <p class="lead">Mỗi nhạc có 4 phiên bản. Bản đánh dấu ★ là bản đang dùng trong game. Nghe rồi báo mình số bản bạn thích (ví dụ "Vào làng 3, Trời sáng 1, Bỏ phiếu 2"). Các bản này chỉ nằm trên máy, không đưa lên GitHub.</p>
+  <div id="cands"></div>
 
   <h2>Hiệu ứng</h2>
   <div class="grid" id="fx"></div>
@@ -49,10 +60,16 @@ p.lead{color:var(--mute);margin:0 0 8px}
 {
 const sfx = MSSfx(); sfx.on = true; sfx.musicOn = true;
 const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg>', STOP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+// ACE-Step candidates (client/audio/candidates, local only) and the copy the game plays (client/audio/music)
+const CANDS = [['lobby', 'Vào làng', 1], ['day', 'Trời sáng', 4], ['vote', 'Bỏ phiếu treo cổ', 2]];
+document.getElementById('cands').innerHTML = CANDS.map(([id, name, picked]) => '<div class="cand"><b>' + name + '</b><div class="row">'
+  + [1, 2, 3, 4].map(k => '<label>' + k + (k === picked ? '<span class="pick">★ đang dùng</span>' : '') + '<br><audio controls preload="none" src="../client/audio/candidates/' + id + k + '.mp3"></audio></label>').join('')
+  + '</div></div>').join('');
+document.querySelectorAll('#cands audio').forEach(a => a.addEventListener('play', () => { document.querySelectorAll('#cands audio').forEach(o => { if (o !== a) o.pause(); }); }));
 const MUSIC = [
-  ['lobby', 'Vào làng', 'Màn hình đầu, phòng chờ, lật thẻ vai. Đàn kiểu đàn bầu, ngũ cung, nền trầm. 66 BPM.'],
-  ['day', 'Trời sáng', 'Bình minh, bầu Trưởng Làng, bàn bạc. Đàn rải, bass, mõ gỗ, lắc. 100 BPM.'],
-  ['vote', 'Bỏ phiếu treo cổ', 'Nhạc kịch tính: nhịp tim, bass giọng thứ, dàn dây tremolo. 132 BPM.']
+  ['lobby', 'Vào làng', 'Màn hình đầu, phòng chờ, lật thẻ vai. ACE-Step: dân gian Việt chậm, đàn bầu, đàn tranh, sáo trúc.'],
+  ['day', 'Trời sáng', 'Bình minh, bàn bạc. ACE-Step: dân gian tươi sáng, đàn tranh, đàn nguyệt, sáo, mõ.'],
+  ['vote', 'Bỏ phiếu treo cổ', 'Bỏ phiếu và lời trăng trối. ACE-Step: kịch tính, dây trầm, trống nhịp tim, violin tremolo.']
 ];
 const FX = [
   ['howl', 'Sói hú', 'Khi bầy Sói thức dậy. Cả làng đều nghe. File ghi âm: client/audio/wolf-howl.mp3 (3,85 giây).', 4.5],

@@ -9,9 +9,11 @@
 const MS_SFX_BASE = (document.currentScript && document.currentScript.src) || location.href;
 window.MSSfx = function () {
   // recorded clips: fetched right away, decoded once the AudioContext exists; until then (or if loading fails) the synth version plays
-  const FILES = {howl: 'audio/wolf-howl.mp3'}, raw = {}, clips = {};
+  // recorded music (made with ACE-Step 1.5, see .tools/masoi-music): loops seamlessly; the generated sequencer below is the fallback
+  const FILES = {howl: 'audio/wolf-howl.mp3', m_lobby: 'audio/music/lobby.mp3', m_day: 'audio/music/day.mp3', m_vote: 'audio/music/vote.mp3'}, raw = {}, clips = {};
+  const REC_GAIN = .7;
   for (const [k, p] of Object.entries(FILES)) fetch(new URL(p, MS_SFX_BASE)).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[k] = b; decodeClips(); } }).catch(() => {});
-  function decodeClips() { if (!ctx) return; for (const k of Object.keys(raw)) { const b = raw[k]; delete raw[k]; ctx.decodeAudioData(b).then(buf => { clips[k] = buf; }).catch(e => console.warn('sfx decode', k, e)); } }
+  function decodeClips() { if (!ctx) return; for (const k of Object.keys(raw)) { const b = raw[k]; delete raw[k]; ctx.decodeAudioData(b).then(buf => { clips[k] = buf; if (k === 'm_' + track) { track = null; startMusic(); } /* upgrade a track already playing from the sequencer */ }).catch(e => console.warn('sfx decode', k, e)); } }
   function clip(k, t, gain = 1, wet = .2) { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = clips[k]; g.gain.value = gain; src.connect(g); out(g, wet); src.start(t); return src; }
   const HOWL_GAIN = 1;
   let ctx = null, master = null, verb = null, on = true, cricketT = null, noise = null;
@@ -93,12 +95,14 @@ window.MSSfx = function () {
   function startMusic() {
     if (!musicOn || !want || track === want || !musicInit()) return;
     if (ctx.state === 'suspended') { ctx.resume(); if (ctx.state !== 'running') return; }
-    if (bus) { const old = bus; old.gain.setTargetAtTime(0, ctx.currentTime, .6); setTimeout(() => old.disconnect(), 4000); }
+    if (bus) { const old = bus; old.gain.setTargetAtTime(0, ctx.currentTime, .6); setTimeout(() => { old.disconnect(); if (old.src) old.src.stop(); }, 4000); }
     clearInterval(seqT); track = want; step = 0; nextT = ctx.currentTime + .2;
-    bus = ctx.createGain(); bus.gain.value = 0.0001; bus.gain.setTargetAtTime(TRACKS[track].gain || 1, ctx.currentTime + .1, .7); bus.connect(musicOut);
+    const rec = clips['m_' + track];
+    bus = ctx.createGain(); bus.gain.value = 0.0001; bus.gain.setTargetAtTime(rec ? REC_GAIN : TRACKS[track].gain || 1, ctx.currentTime + .1, .7); bus.connect(musicOut);
+    if (rec) { const src = ctx.createBufferSource(); src.buffer = rec; src.loop = true; src.connect(bus); src.start(ctx.currentTime + .05); bus.src = src; return; }
     seqT = setInterval(schedule, 60); schedule();
   }
-  function stopMusic() { clearInterval(seqT); seqT = null; if (bus) { const old = bus; old.gain.setTargetAtTime(0, ctx.currentTime, .5); setTimeout(() => old.disconnect(), 3000); } bus = null; track = null; }
+  function stopMusic() { clearInterval(seqT); seqT = null; if (bus) { const old = bus; old.gain.setTargetAtTime(0, ctx.currentTime, .5); setTimeout(() => { old.disconnect(); if (old.src) old.src.stop(); }, 3000); } bus = null; track = null; }
   function out(node, wet = .3, pan = 0) {
     const p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (p.pan) p.pan.value = pan;
     node.connect(p); p.connect(master); const w = ctx.createGain(); w.gain.value = wet; p.connect(w); w.connect(verb);
@@ -138,6 +142,7 @@ window.MSSfx = function () {
     get musicOn() { return musicOn; },
     /* lower the music while players talk, so voices stay clear */
     duck(on) { if (!musicOut || !musicOn) return; const v = on ? .1 : .34; if (musicOut.ducked !== v) { musicOut.ducked = v; musicOut.gain.setTargetAtTime(v, ctx.currentTime, on ? .08 : .6); } },
+    usingRecorded(name) { return !!clips['m_' + name]; },
     clipInfo(k) { const b = clips[k]; return b ? {seconds: +b.duration.toFixed(2), channels: b.numberOfChannels, rate: b.sampleRate} : null; },
     // test hook: schedule `sec` seconds of a track at once (used to render it offline and measure levels)
     _render(name, sec) { if (!musicInit()) return; bus = ctx.createGain(); bus.gain.value = TRACKS[name].gain || 1; bus.connect(musicOut); track = name; step = 0; nextT = 0.05; const T = TRACKS[name], d = 60 / T.bpm / 2; while (nextT < sec) { T.play(step, nextT, d, bus); nextT += d; step++; } track = null; },

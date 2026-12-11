@@ -104,6 +104,8 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
 .log li.sys{background:transparent;color:var(--mute);font-size:13px;padding:2px 4px}
 .log li.big{background:rgba(224,71,58,.14);font-weight:600}
 .log li.wolf{background:rgba(224,71,58,.16)}
+.log li.art{background:rgba(255,181,71,.12);border-left:3px solid var(--gold)}
+.log li.art .card{color:#ffd27a}
 .log li.dead{background:rgba(143,168,255,.12);font-style:italic}
 .log b{color:var(--gold)}
 #chatBox{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -142,6 +144,8 @@ input{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radiu
 .acard small{font-size:13px;color:#e6dfd3;line-height:1.4}
 #reveal .acard{max-width:300px;margin:12px auto 0}
 .tag.art{border-color:var(--a);color:var(--a)}
+.plist .tag.vote{background:rgba(255,181,71,.16);color:var(--gold);max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.votes{margin-top:8px;font-size:13px;line-height:1.5}
 hr.sep{border:0;border-top:1px solid var(--line);margin:14px 0 12px}
 .prow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 

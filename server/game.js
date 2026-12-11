@@ -442,7 +442,8 @@ class Room {
   }
 
   /* ---------- Artifact mode ---------- */
-  // Cards are played only during the day's debate. Nothing public says who played what: only the player learns the result.
+  // Cards are played only during the day's debate. The story log tells everyone who played which card (not on whom);
+  // what the card revealed stays with the player.
   artOn(q, card) { return !!(q.art && q.art.card === card && q.art.state === 'active'); }
   // what a player may do with artifacts right now
   artTasks(p) {
@@ -487,7 +488,9 @@ class Room {
   }
   playArt(p, ids) {
     const a = p.art, c = a.card, T = ids.map(id => this.find(id)), t0 = T[0];
+    const forced = !!a.forced;
     a.state = ART[c].g ? 'active' : 'used'; a.forced = false; a.day = this.n;
+    this.ev(['artPlay', p.id, c, forced]);   // public: who played which card (forced = made to by the Ruby)
     const freeRole = (ok) => { const held = new Set(this.alive().filter(q => q !== p).map(q => q.role)); return pick(PLAYABLE.filter(r => ok(r) && r !== 'cup' && r !== 'than' && (r === 'dan' || r === 'soi' || !held.has(r)))); };
     switch (c) {
       case 'eye': case 'diary': p.info.push({k: 'artOn', c}); break;

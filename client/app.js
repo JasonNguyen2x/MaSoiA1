@@ -95,17 +95,17 @@ const L = {
   gfxHi: 'Graphics: High', gfxLo: 'Graphics: Low', leave: 'Leave', skipBtn: 'Skip turn', again: 'Back to lobby', endWait: 'Waiting for the host to open a new game.', ch: {wolf: 'Wolves', dead: 'Ghosts'}}
 };
 /* Artifact mode strings ({c} = a card name, {x}/{y} = players, {role} = a role) */
-Object.assign(L.vi, {unvote: 'Bỏ vote', blank: 'Phiếu trắng', cfT: 'Treo cổ {x}?', cfTxt: 'Cả làng bỏ phiếu lại sau lời trăng trối. Cần quá bán số người còn sống: ít nhất {need}/{total} người chọn "Treo cổ" thì {x} mới bị treo. Không bỏ phiếu tính như tha.', cfYes: 'Treo cổ', cfNo: 'Tha', cfCount: 'Treo: {y} · Tha: {n} · cần {need}/{total}', cfMe: 'Cả làng đang bỏ phiếu lại xem có treo cổ bạn không. Bạn không được bỏ phiếu lượt này.', cfWatch: 'Cả làng đang bỏ phiếu lại xem có treo cổ {x} không.'});
-Object.assign(L.en, {unvote: 'Remove vote', blank: 'Blank vote', cfT: 'Hang {x}?', cfTxt: 'After the last words the village votes again. More than half of the living must choose "Hang": at least {need}/{total} players, and {x} hangs. Not voting counts as spare.', cfYes: 'Hang', cfNo: 'Spare', cfCount: 'Hang: {y} · Spare: {n} · need {need}/{total}', cfMe: 'The village is voting again on whether to hang you. You do not vote this round.', cfWatch: 'The village is voting again on whether to hang {x}.'});
+Object.assign(L.vi, {votesT: 'Phiếu đã bầu', unvote: 'Bỏ vote', blank: 'Phiếu trắng', cfT: 'Treo cổ {x}?', cfTxt: 'Cả làng bỏ phiếu lại sau lời trăng trối. Cần quá bán số người còn sống: ít nhất {need}/{total} người chọn "Treo cổ" thì {x} mới bị treo. Không bỏ phiếu tính như tha.', cfYes: 'Treo cổ', cfNo: 'Tha', cfCount: 'Treo: {y} · Tha: {n} · cần {need}/{total}', cfMe: 'Cả làng đang bỏ phiếu lại xem có treo cổ bạn không. Bạn không được bỏ phiếu lượt này.', cfWatch: 'Cả làng đang bỏ phiếu lại xem có treo cổ {x} không.'});
+Object.assign(L.en, {votesT: 'Votes so far', unvote: 'Remove vote', blank: 'Blank vote', cfT: 'Hang {x}?', cfTxt: 'After the last words the village votes again. More than half of the living must choose "Hang": at least {need}/{total} players, and {x} hangs. Not voting counts as spare.', cfYes: 'Hang', cfNo: 'Spare', cfCount: 'Hang: {y} · Spare: {n} · need {need}/{total}', cfMe: 'The village is voting again on whether to hang you. You do not vote this round.', cfWatch: 'The village is voting again on whether to hang {x}.'});
 Object.assign(L.vi, {modeT: 'Chế độ chơi', artListT: 'Các lá Artifact', artYellow: 'Vàng', artGreen: 'Xanh lá', artMine: 'Artifact của bạn',
-  artSt: {ready: 'Chưa dùng', active: 'Đang có hiệu lực', used: 'Đã dùng', denied: 'Đã bị hủy'}, artPlay: 'Đánh lá này', artHint: 'Chỉ đánh được lúc bàn bạc buổi sáng. Không ai biết bạn đã đánh.',
+  artSt: {ready: 'Chưa dùng', active: 'Đang có hiệu lực', used: 'Đã dùng', denied: 'Đã bị hủy'}, artPlay: 'Đánh lá này', artHint: 'Chỉ đánh được lúc bàn bạc buổi sáng. Cả làng sẽ thấy bạn đánh lá nào trên bảng Diễn biến, nhưng không biết bạn dùng lên ai và kết quả ra sao.',
   artRod: 'Bạn đã chết: dùng Gậy Tái Sinh để quay lại cuộc chơi.', artForcedH: 'Bạn bị buộc lật Artifact', artForced: 'Hồng Ngọc Định Mệnh buộc bạn đánh lá này ngay. Hết giờ bàn bạc sẽ chọn ngẫu nhiên.',
   artBowH: 'Cung Săn nhắm vào bạn', artBow: 'Có người đã bắn Cung Săn vào bạn. Bạn phải chọn một người khác bị loại. Hết giờ bàn bạc sẽ chọn ngẫu nhiên.', artBowBtn: 'Loại người này',
   artPassH: 'Trao Bùa Hộ Mệnh', artPass: 'Bạn phải trao bùa cho một người chưa từng giữ. Hết giờ bàn bạc sẽ trao ngẫu nhiên.', artPassBtn: 'Trao bùa',
   artShieldH: 'Khiên Hộ Vệ', artShield: 'Chọn người được che chắn khỏi Sói đêm nay (không trùng đêm trước).', artShieldBtn: 'Che chắn', artShieldNow: 'Đêm nay che chắn: {x}',
   artAmulet: 'Bạn đang giữ Bùa Hộ Mệnh.', artPick: 'Chọn {n} người (theo thứ tự bấm).', artExtra: 'Năng lực thêm: {x}', artClaw: 'Bạn thuộc phe Sói (Móng Vuốt).'});
 Object.assign(L.en, {modeT: 'Game mode', artListT: 'The Artifact cards', artYellow: 'Yellow', artGreen: 'Green', artMine: 'Your artifact',
-  artSt: {ready: 'Unused', active: 'In effect', used: 'Used', denied: 'Cancelled'}, artPlay: 'Play this card', artHint: 'Playable only during the morning debate. Nobody learns that you played it.',
+  artSt: {ready: 'Unused', active: 'In effect', used: 'Used', denied: 'Cancelled'}, artPlay: 'Play this card', artHint: 'Playable only during the morning debate. The story board shows everyone which card you played, but not on whom or what it revealed.',
   artRod: 'You are dead: use the Rod of Reincarnation to come back.', artForcedH: 'You are forced to play your artifact', artForced: 'The Ruby of Kismet forces you to play this card now. When the debate ends it is played at random.',
   artBowH: 'The Bow is aimed at you', artBow: 'Someone drew the Bow of Hunting on you. You must choose someone else to eliminate. When the debate ends a random player is chosen.', artBowBtn: 'Eliminate',
   artPassH: 'Pass the Amulet', artPass: 'You must pass the amulet to someone who never held it. When the debate ends it goes to someone at random.', artPassBtn: 'Pass the amulet',
@@ -127,8 +127,8 @@ Object.assign(L.en.info, {artOn: '{c} is now in effect.', ringY: 'Ring of Truth:
   rubyDone: 'Ruby: {x}, then {y}, are forced to play their artifact.', denyHit: 'Diamond: cancelled the {c} of {x}.', denied: 'Your {c} was cancelled.', denyMiss: 'Diamond: {x} has no artifact in effect.',
   forced: 'You are forced to play the {c}.', amuletGone: 'The Amulet fades: everyone alive has held it.', amuletGave: 'You passed the Amulet to {x}.', amuletGot: 'You received the Amulet of Protection: you cannot die. Tomorrow morning you must pass it on.',
   eye: 'Eye of the Beholder: last night the Seer read {x}.', diaryY: 'Diary: {x} woke up last night.', diaryN: 'Diary: {x} slept through last night.'});
-Object.assign(L.vi.log, {spared: '{x} thoát chết một cách bí ẩn!', spear: '{x} bị Thương Phẫn Nộ đâm. Vai thật: {role}.', orb: 'Quả Cầu Phán Đoán đã vạch mặt hai con Sói!', back: '{x} đã trở lại cuộc chơi!'});
-Object.assign(L.en.log, {spared: '{x} escaped death mysteriously!', spear: '{x} was struck by the Spear of Fury. True role: {role}.', orb: 'The Orb of Speculation exposed two wolves!', back: '{x} has returned to the game!'});
+Object.assign(L.vi.log, {spared: '{x} thoát chết một cách bí ẩn!', spear: '{x} bị Thương Phẫn Nộ đâm. Vai thật: {role}.', orb: 'Quả Cầu Phán Đoán đã vạch mặt hai con Sói!', back: '{x} đã trở lại cuộc chơi!', artPlay: '{x} đã đánh lá {c}.', artPlayForced: '{x} bị Hồng Ngọc buộc đánh lá {c}.'});
+Object.assign(L.en.log, {spared: '{x} escaped death mysteriously!', spear: '{x} was struck by the Spear of Fury. True role: {role}.', orb: 'The Orb of Speculation exposed two wolves!', back: '{x} has returned to the game!', artPlay: '{x} played {c}.', artPlayForced: '{x} was forced by the Ruby to play {c}.'});
 L.vi.reason.art = 'bị một Artifact loại'; L.en.reason.art = 'eliminated by an artifact';
 L.vi.pr.blockedArt = ['Bạn mất năng lực', 'Một Artifact đang vô hiệu hóa năng lực vai trò của bạn.']; L.en.pr.blockedArt = ['Your power is gone', 'An artifact has switched off your role power.'];
 const t = k => L[lang][k];
@@ -301,7 +301,7 @@ function renderGame() {
   const lovers = new Set(me.lovers || []), tally = S.tally || {count: {}};
   $('#gPlayers').innerHTML = S.players.map(p => { const role = p.role ? `<span class="tag role" style="--t:${rCol(p.role)}">${esc(rName(p.role))}</span>` : '';
     return `<li class="${p.id === me.id ? 'me' : ''}${p.alive ? '' : ' dead'}" data-id="${esc(p.id)}"><span class="sp"></span><span class="nm">${esc(p.name)}</span>
-      <span class="right">${S.mayor === p.id ? `<span class="tag">${t('mayorTag')}</span>` : ''}${lovers.has(p.id) && p.id !== me.id ? `<span class="tag">${t('loverTag')}</span>` : ''}${S.sub === 'debate' && p.ready ? `<span class="tag">${t('readyTag')}</span>` : ''}${tally.count[p.id] ? `<span class="tag">${tally.count[p.id]}</span>` : ''}${role}${p.online ? '' : `<span class="off">${t('offline')}</span>`}</span></li>`; }).join('')
+      <span class="right">${S.mayor === p.id ? `<span class="tag">${t('mayorTag')}</span>` : ''}${lovers.has(p.id) && p.id !== me.id ? `<span class="tag">${t('loverTag')}</span>` : ''}${S.sub === 'debate' && p.ready ? `<span class="tag">${t('readyTag')}</span>` : ''}${tally.count[p.id] ? `<span class="tag">${tally.count[p.id]}</span>` : ''}${voteTag(p.id)}${role}${p.online ? '' : `<span class="off">${t('offline')}</span>`}</span></li>`; }).join('')
     + (me.info.length || me.pack || me.art ? `<li class="sys" style="display:block;background:transparent"><b>${t('secret')}</b><br>${artLine()}${me.pack ? esc(fmt(t('pack'), {x: me.pack.map(id => byId(id) ? byId(id).name : '?').join(', ')})) + '<br>' : ''}${me.info.filter(i => t('info')[i.k]).map(i => esc(fmt(t('info')[i.k], {x: pn(i.id), y: pn(i.y), role: rName(i.role), c: aName(i.c)}))).join('<br>')}</li>` : '');
   // log
   $('#logList').innerHTML = S.log.map(e => logLine(e)).join(''); $('#logList').scrollTop = 1e6;
@@ -329,6 +329,7 @@ function logLine(e) {
   if (k === 'mayor' || k === 'hang' || k === 'accused' || k === 'spare') return `<li>${fmt(esc(g[k]), {x: `<b>${nm(e[1])}</b>`, v: e[2] == null ? '' : e[2], t: e[3] == null ? '' : e[3], c: e[4] == null ? '' : e[4]})}</li>`;
   if (k === 'shot') return `<li>${fmt(esc(g.shot), {a: `<b>${nm(e[1])}</b>`, b: `<b>${nm(e[2])}</b>`})}</li>`;
   if (k === 'win') return `<li class="big">${esc(t('win')[e[1]])}</li>`;
+  if (k === 'artPlay') return `<li class="art">${fmt(esc(e[3] ? g.artPlayForced : g.artPlay), {x: `<b>${nm(e[1])}</b>`, c: `<b class="card">${esc(aName(e[2]))}</b>`})}</li>`;
   if (k === 'spear') return `<li class="big">${fmt(esc(g.spear), {x: `<b>${nm(e[1])}</b>`, role: esc(rName(e[2]))})}</li>`;
   if (k === 'revive' || k === 'boom' || k === 'spared' || k === 'back') return `<li class="big">${fmt(esc(g[k]), {x: `<b>${nm(e[1])}</b>`})}</li>`;
   if (k === 'coup') return `<li class="big">${fmt(esc(e[3] ? g.coupOk : g.coupFail), {a: `<b>${nm(e[1])}</b>`, b: `<b>${nm(e[2])}</b>`})}</li>`;
@@ -368,7 +369,7 @@ function renderPrompt() {
   }
   if (S.sub === 'confirm' && (!p || p.kind !== 'confirm')) {   // the accused (and the dead) watch the second vote
     const tl = S.tally || {};
-    box.hidden = false; box.innerHTML = `<h3>${esc(t('step').confirm)}</h3><p>${S.accused === me.id ? esc(t('cfMe')) : fmt(esc(t('cfWatch')), {x: `<b>${nm(S.accused)}</b>`})}</p><p class="muted">${esc(fmt(t('cfCount'), {y: tl.yes || 0, n: tl.no || 0, need: tl.need, total: tl.total}))}</p>`; return;
+    box.hidden = false; box.innerHTML = `<h3>${esc(t('step').confirm)}</h3><p>${S.accused === me.id ? esc(t('cfMe')) : fmt(esc(t('cfWatch')), {x: `<b>${nm(S.accused)}</b>`})}</p><p class="muted">${esc(fmt(t('cfCount'), {y: tl.yes || 0, n: tl.no || 0, need: tl.need, total: tl.total}))}</p>` + voteList(); return;
   }
   if (!p || (S.phase !== 'night' && S.phase !== 'day')) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
@@ -376,13 +377,13 @@ function renderPrompt() {
   const chip = (id, on, extra = '') => `<button class="tgt${extra}" data-t="${esc(id)}" aria-pressed="${on}">${nm(id)}${S.tally && S.tally.count[id] ? `<span class="vc">${S.tally.count[id]}</span>` : ''}</button>`;
   if (p.kind === 'vote') {
     const my = S.tally && S.tally.votes[me.id], tl = S.tally || {};
-    box.innerHTML = `<h3>${title}</h3><p>${esc(fmt(desc, {need: tl.need || '?', total: tl.total || '?', cast: tl.cast || 0}))}</p><div class="tgts">${p.options.map(id => chip(id, my === id)).join('')}<button class="tgt" data-blank aria-pressed="${my === 'blank'}">${esc(t('blank'))}</button><button class="tgt" data-unvote ${my ? '' : 'disabled'}>${esc(t('unvote'))}</button></div>`; return;
+    box.innerHTML = `<h3>${title}</h3><p>${esc(fmt(desc, {need: tl.need || '?', total: tl.total || '?', cast: tl.cast || 0}))}</p><div class="tgts">${p.options.map(id => chip(id, my === id)).join('')}<button class="tgt" data-blank aria-pressed="${my === 'blank'}">${esc(t('blank'))}</button><button class="tgt" data-unvote ${my ? '' : 'disabled'}>${esc(t('unvote'))}</button></div>` + voteList(); return;
   }
   if (p.kind === 'confirm') {
     const my = S.tally && S.tally.votes[me.id], tl = S.tally || {}, x = `<b>${nm(S.accused)}</b>`;
     box.innerHTML = `<h3>${fmt(esc(t('cfT')), {x})}</h3><p>${fmt(esc(t('cfTxt')), {x, need: tl.need, total: tl.total})}</p>`
       + `<div class="prow"><button class="btn main" data-cf="yes" aria-pressed="${my === 'yes'}">${esc(t('cfYes'))}</button><button class="btn" data-cf="no" aria-pressed="${my === 'no'}">${esc(t('cfNo'))}</button><button class="btn" data-unvote ${my ? '' : 'disabled'}>${esc(t('unvote'))}</button></div>`
-      + `<p class="muted">${esc(fmt(t('cfCount'), {y: tl.yes || 0, n: tl.no || 0, need: tl.need, total: tl.total}))}</p>`; return;
+      + `<p class="muted">${esc(fmt(t('cfCount'), {y: tl.yes || 0, n: tl.no || 0, need: tl.need, total: tl.total}))}</p>` + voteList(); return;
   }
   if (p.kind === 'lovers') {
     box.innerHTML = `<div class="lovebox"><div class="hearts" aria-hidden="true">♥</div><h3>${esc(t('loveH'))}</h3><p>${fmt(esc(t('loveTxt')), {x: `<b>${nm(p.partner)}</b>`})}</p>`
@@ -442,6 +443,13 @@ function artPanel() {
   return h + '</div>';
 }
 const pn = id => byId(id) ? byId(id).name : '?';
+// what a player voted, for everyone to see: "→ name", blank, or hang / spare in the second round
+function voteOf(id) { const v = S && S.tally && S.tally.votes ? S.tally.votes[id] : null; if (!v) return ''; return v === 'blank' ? t('blank') : v === 'yes' ? t('cfYes') : v === 'no' ? t('cfNo') : '→ ' + pn(v); }
+function voteTag(id) { const v = voteOf(id); return v ? `<span class="tag vote">${esc(v)}</span>` : ''; }
+function voteList() {
+  const v = S.tally && S.tally.votes ? Object.keys(S.tally.votes) : [];
+  return v.length ? `<p class="muted votes">${esc(t('votesT'))}: ${v.map(id => `<b>${nm(id)}</b> ${esc(voteOf(id))}`).join(' · ')}</p>` : '';
+}
 function packVotes(p) { const v = Object.entries(p.votes || {}); if (!v.length) return ''; return `<p class="muted">${t('packVotes')}: ${v.map(([w, tg]) => `${nm(w)} → ${[].concat(tg).map(nm).join(' + ')}`).join(', ')}</p>`; }
 function toggleTarget(id) {
   const p = me && me.prompt; if (!p || !p.options.includes(id)) return;
