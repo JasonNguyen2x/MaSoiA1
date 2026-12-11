@@ -71,7 +71,17 @@ class Room {
     this.push();
   }
   passHost(p) { if (!p.host) return; p.host = false; const h = this.players.find(q => !q.bot && q.ws) || this.players.find(q => !q.bot); if (h) h.host = true; }
-  fitSetup() { if (this.phase === 'lobby') this.setup.roles = suggest(Math.max(MINP, this.players.length)); }
+  // players join or leave the lobby: an untouched line-up follows the suggestion for the new head count;
+  // once the host has picked roles, those stay and only the plain Villagers grow or shrink to make the numbers fit
+  fitSetup() {
+    if (this.phase !== 'lobby') return;
+    const n = Math.max(MINP, this.players.length);
+    if (!this.customRoles) { this.setup.roles = suggest(n); return; }
+    const r = {...this.setup.roles}, total = Object.values(r).reduce((a, b) => a + b, 0), diff = n - total;
+    if (diff > 0) r.dan = (r.dan || 0) + diff;
+    else if (diff < 0) { r.dan = Math.max(0, (r.dan || 0) + diff); if (!r.dan) delete r.dan; }   // too many special roles left: the host trims them
+    this.setup.roles = r;
+  }
 
   /* ---------- messages ---------- */
   handle(p, m) {
@@ -95,7 +105,12 @@ class Room {
     const roles = {}; let total = 0;
     for (const id of PLAYABLE) { const c = Math.max(0, Math.min(MAXP, (m.roles && m.roles[id]) | 0)); if (c) { roles[id] = c; total += c; } }
     for (const id of UNIQUE) if (roles[id] > 1) roles[id] = 1;
-    if (total <= MAXP && m.roles) this.setup.roles = roles;   // a mode-only message keeps the line-up
+    if (m.auto) { this.customRoles = false; this.setup.roles = suggest(Math.max(MINP, this.players.length)); }   // "auto line-up" button
+    else if (total <= MAXP && m.roles) {   // a mode- or timer-only message resends the same line-up and keeps it automatic
+      const same = Object.keys({...roles, ...this.setup.roles}).every(id => (roles[id] | 0) === (this.setup.roles[id] | 0));
+      if (!same) this.customRoles = true;
+      this.setup.roles = roles;
+    }
     if (m.mode === 'standard' || m.mode === 'artifact') this.setup.mode = m.mode;
     const n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, (v | 0) || d));
     this.setup.stepSec = n(m.stepSec, 10, 120, this.setup.stepSec); this.setup.debateSec = n(m.debateSec, 20, 600, this.setup.debateSec); this.setup.voteSec = n(m.voteSec, 10, 120, this.setup.voteSec); this.setup.lastSec = n(m.lastSec, 5, 120, this.setup.lastSec);

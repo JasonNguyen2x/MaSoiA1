@@ -10,7 +10,11 @@ const MS_SFX_BASE = (document.currentScript && document.currentScript.src) || lo
 window.MSSfx = function () {
   // recorded clips: fetched right away, decoded once the AudioContext exists; until then (or if loading fails) the synth version plays
   // recorded music (made with ACE-Step 1.5, see .tools/masoi-music): loops seamlessly; the generated sequencer below is the fallback
-  const FILES = {howl: 'audio/wolf-howl.mp3', m_lobby: 'audio/music/lobby.mp3', m_day: 'audio/music/day.mp3', m_vote: 'audio/music/vote.mp3'}, raw = {}, clips = {};
+  const MUSIC = ['lobby', 'day', 'vote', 'night', 'reveal', 'love', 'win_village', 'win_wolves', 'win_other'];
+  const FILES = {howl: 'audio/wolf-howl.mp3'}, raw = {}, clips = {};
+  for (const m of MUSIC) FILES['m_' + m] = 'audio/music/' + m + '.mp3';
+  // one-shots play once (reveal sting, lovers' theme, endings); the rest loop. Night stays quieter under the crickets and howl
+  const ONE_SHOT = new Set(['reveal', 'love', 'win_village', 'win_wolves', 'win_other']), REC_GAINS = {night: .5};
   const REC_GAIN = .7;
   for (const [k, p] of Object.entries(FILES)) fetch(new URL(p, MS_SFX_BASE)).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { raw[k] = b; decodeClips(); } }).catch(() => {});
   function decodeClips() { if (!ctx) return; for (const k of Object.keys(raw)) { const b = raw[k]; delete raw[k]; ctx.decodeAudioData(b).then(buf => { clips[k] = buf; if (k === 'm_' + track) { track = null; startMusic(); } /* upgrade a track already playing from the sequencer */ }).catch(e => console.warn('sfx decode', k, e)); } }
@@ -98,8 +102,9 @@ window.MSSfx = function () {
     if (bus) { const old = bus; old.gain.setTargetAtTime(0, ctx.currentTime, .6); setTimeout(() => { old.disconnect(); if (old.src) old.src.stop(); }, 4000); }
     clearInterval(seqT); track = want; step = 0; nextT = ctx.currentTime + .2;
     const rec = clips['m_' + track];
-    bus = ctx.createGain(); bus.gain.value = 0.0001; bus.gain.setTargetAtTime(rec ? REC_GAIN : TRACKS[track].gain || 1, ctx.currentTime + .1, .7); bus.connect(musicOut);
-    if (rec) { const src = ctx.createBufferSource(); src.buffer = rec; src.loop = true; src.connect(bus); src.start(ctx.currentTime + .05); bus.src = src; return; }
+    if (!rec && !TRACKS[track]) { bus = null; return; }   // no recording yet and no generated fallback for this moment: silence until it loads
+    bus = ctx.createGain(); bus.gain.value = 0.0001; bus.gain.setTargetAtTime(rec ? REC_GAINS[track] || REC_GAIN : TRACKS[track].gain || 1, ctx.currentTime + .1, ONE_SHOT.has(track) ? .15 : .7); bus.connect(musicOut);
+    if (rec) { const src = ctx.createBufferSource(); src.buffer = rec; src.loop = !ONE_SHOT.has(track); src.connect(bus); src.start(ctx.currentTime + .05); bus.src = src; return; }
     seqT = setInterval(schedule, 60); schedule();
   }
   function stopMusic() { clearInterval(seqT); seqT = null; if (bus) { const old = bus; old.gain.setTargetAtTime(0, ctx.currentTime, .5); setTimeout(() => { old.disconnect(); if (old.src) old.src.stop(); }, 3000); } bus = null; track = null; }
@@ -161,6 +166,6 @@ window.MSSfx = function () {
     turn() { if (!ready()) return; const t = ctx.currentTime + .02; tone('sine', 880, t, .01, .18, .05, .3, .2); tone('sine', 1320, t + .12, .01, .16, .05, .45, .25); },
     tick() { if (!ready()) return; const t = ctx.currentTime + .01; tone('square', 1800, t, .002, .04, 0, .03, 0); },
     flip() { if (!ready()) return; hiss(ctx.currentTime + .02, .45, 500, 3500, .12, 1.5, .15); },
-    win() { if (!ready()) return; const t = ctx.currentTime + .05; [392, 493.88, 587.33, 783.99].forEach((f, i) => tone('triangle', f, t + i * .16, .01, .2, .2, 1.4, .4)); bell(1046.5, t + .7, .15, 3); }
+    win() { if (!ready() || clips.m_win_village) return; /* the recorded endings replace the little jingle */ const t = ctx.currentTime + .05; [392, 493.88, 587.33, 783.99].forEach((f, i) => tone('triangle', f, t + i * .16, .01, .2, .2, 1.4, .4)); bell(1046.5, t + .7, .15, 3); }
   };
 };

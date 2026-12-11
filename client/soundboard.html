@@ -47,7 +47,7 @@ p.lead{color:var(--mute);margin:0 0 8px}
   <div class="grid music" id="music"></div>
 
   <h2>Bản ứng viên tạo bằng ACE-Step 1.5</h2>
-  <p class="lead">Mỗi nhạc có 4 phiên bản. Bản đánh dấu ★ là bản đang dùng trong game. Nghe rồi báo mình số bản bạn thích (ví dụ "Vào làng 3, Trời sáng 1, Bỏ phiếu 2"). Các bản này chỉ nằm trên máy, không đưa lên GitHub.</p>
+  <p class="lead">Mỗi nhạc có 3–4 phiên bản. Bản đánh dấu ★ là bản đang dùng trong game. Nghe rồi báo mình số bản bạn thích (ví dụ "Vào làng 3, Trời sáng 1, Bỏ phiếu 2"). Các bản này chỉ nằm trên máy, không đưa lên GitHub.</p>
   <div id="cands"></div>
 
   <h2>Hiệu ứng</h2>
@@ -61,15 +61,22 @@ p.lead{color:var(--mute);margin:0 0 8px}
 const sfx = MSSfx(); sfx.on = true; sfx.musicOn = true;
 const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg>', STOP = '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 // ACE-Step candidates (client/audio/candidates, local only) and the copy the game plays (client/audio/music)
-const CANDS = [['lobby', 'Vào làng', 1], ['day', 'Trời sáng', 4], ['vote', 'Bỏ phiếu treo cổ', 2]];
-document.getElementById('cands').innerHTML = CANDS.map(([id, name, picked]) => '<div class="cand"><b>' + name + '</b><div class="row">'
-  + [1, 2, 3, 4].map(k => '<label>' + k + (k === picked ? '<span class="pick">★ đang dùng</span>' : '') + '<br><audio controls preload="none" src="../client/audio/candidates/' + id + k + '.mp3"></audio></label>').join('')
+const CANDS = [['lobby', 'Vào làng', 1, 4], ['day', 'Trời sáng', 4, 4], ['vote', 'Bỏ phiếu treo cổ', 2, 4], ['night', 'Đêm', 1, 3], ['reveal', 'Nhận vai', 1, 3], ['love', 'Cặp đôi', 2, 3],
+  ['win_village', 'Làng thắng', 2, 3], ['win_wolves', 'Sói thắng', 1, 3], ['win_other', 'Kết thúc khác', 3, 3]];
+document.getElementById('cands').innerHTML = CANDS.map(([id, name, picked, count]) => '<div class="cand"><b>' + name + '</b><div class="row">'
+  + Array.from({length: count}, (_, i) => i + 1).map(k => '<label>' + k + (k === picked ? '<span class="pick">★ đang dùng</span>' : '') + '<br><audio controls preload="none" src="../client/audio/candidates/' + id + k + '.mp3"></audio></label>').join('')
   + '</div></div>').join('');
 document.querySelectorAll('#cands audio').forEach(a => a.addEventListener('play', () => { document.querySelectorAll('#cands audio').forEach(o => { if (o !== a) o.pause(); }); }));
 const MUSIC = [
   ['lobby', 'Vào làng', 'Màn hình đầu, phòng chờ, lật thẻ vai. ACE-Step: dân gian Việt chậm, đàn bầu, đàn tranh, sáo trúc.'],
   ['day', 'Trời sáng', 'Bình minh, bàn bạc. ACE-Step: dân gian tươi sáng, đàn tranh, đàn nguyệt, sáo, mõ.'],
-  ['vote', 'Bỏ phiếu treo cổ', 'Bỏ phiếu và lời trăng trối. ACE-Step: kịch tính, dây trầm, trống nhịp tim, violin tremolo.']
+  ['vote', 'Bỏ phiếu treo cổ', 'Bỏ phiếu và lời trăng trối. ACE-Step: kịch tính, dây trầm, trống nhịp tim, violin tremolo.'],
+  ['night', 'Đêm', 'Suốt đêm, nhỏ hơn để nghe rõ tiếng dế và sói hú. ACE-Step: ambient tối, đàn bầu thưa, gió, nhịp tim rất khẽ.'],
+  ['reveal', 'Nhận vai', 'Phát một lần lúc lật thẻ vai (~9 giây). ACE-Step: đàn tranh vuốt, cồng, dây dâng lên.'],
+  ['love', 'Cặp đôi', 'Phát một lần cho hai người được ghép đôi ở lượt của họ (~17 giây). ACE-Step: đàn tranh và sáo trúc dịu dàng.'],
+  ['win_village', 'Làng thắng', 'Phát một lần ở màn kết quả khi phe Làng thắng (~13 giây). ACE-Step: lễ hội, trống, đàn tranh, sáo.'],
+  ['win_wolves', 'Sói thắng', 'Phát một lần khi phe Sói thắng (~16 giây). ACE-Step: kèn đồng trầm, trống taiko, gió hú.'],
+  ['win_other', 'Kết thúc khác', 'Cặp đôi, Thiên Thần, phe độc lập thắng hoặc hòa (~17 giây). ACE-Step: đàn bầu buồn trên nền dây.']
 ];
 const FX = [
   ['howl', 'Sói hú', 'Khi bầy Sói thức dậy. Cả làng đều nghe. File ghi âm: client/audio/wolf-howl.mp3 (3,85 giây).', 4.5],

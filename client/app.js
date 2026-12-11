@@ -170,7 +170,11 @@ const CFG = window.MS_CONFIG || {};
 const voice = MSVoice(o => send(o), {api: CFG.api || ''});
 const sfx = MSSfx(); sfx.on = store.get('ms_sound', '1') === '1'; sfx.musicOn = store.get('ms_music', '1') === '1';
 // background music by moment: entering the village (home, lobby, role reveal), daytime, the hanging vote; nights keep only crickets
-const trackFor = st => !st || st.phase === 'lobby' || st.phase === 'reveal' ? 'lobby' : st.phase === 'day' ? (st.sub === 'vote' || st.sub === 'lastwords' || st.sub === 'confirm' || st.sub === 'verdict' ? 'vote' : 'day') : null;
+// lobby → reveal sting → night (the lovers hear their own theme on their turn) → day / vote → an ending per outcome
+const trackFor = st => !st || st.phase === 'lobby' ? 'lobby' : st.phase === 'reveal' ? 'reveal'
+  : st.phase === 'night' ? (st.sub === 'lovers' && st.you && st.you.lovers ? 'love' : 'night')
+  : st.phase === 'end' ? (st.winner === 'village' ? 'win_village' : st.winner === 'wolves' ? 'win_wolves' : 'win_other')
+  : st.phase === 'day' ? (st.sub === 'vote' || st.sub === 'lastwords' || st.sub === 'confirm' || st.sub === 'verdict' ? 'vote' : 'day') : null;
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 function connect(first) {
   if (ws && ws.readyState <= 1) { if (first) send(first); return; }
@@ -277,9 +281,9 @@ function renderLobby() {
   $('#startBtn').hidden = !host; $('#startBtn').disabled = !(n >= 4 && total === n && ((roles.soi || 0) + (roles.trang || 0)) > 0);
   $('#waitHost').textContent = host ? '' : t('waitHost');
 }
-function sendSetup(roles, mode) {
+function sendSetup(roles, mode, auto) {
   const tm = k => +($(`[data-tm="${k}"]`) || {}).value || S.setup[k];
-  send({t: 'setup', mode: mode || S.setup.mode, roles: roles || S.setup.roles, stepSec: tm('stepSec'), debateSec: tm('debateSec'), voteSec: tm('voteSec'), lastSec: tm('lastSec')});
+  send({t: 'setup', mode: mode || S.setup.mode, roles: roles || S.setup.roles, stepSec: tm('stepSec'), debateSec: tm('debateSec'), voteSec: tm('voteSec'), lastSec: tm('lastSec'), auto: !!auto});
 }
 
 function renderGame() {
@@ -514,7 +518,7 @@ $('#codeIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#joinB
 $('#nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') ($('#codeIn').value.trim() ? $('#joinBtn') : $('#createBtn')).click(); });
 $('#lobbyPlayers').onclick = e => { const b = e.target.closest('[data-kick]'); if (b) send({t: 'kick', id: b.dataset.kick}); };
 $('#botBtn').onclick = () => send({t: 'bot'});
-$('#autoBtn').onclick = () => { const n = Math.max(4, S.players.length), r = {soi: Math.max(1, Math.round(n / 4)), tien: 1}; if (n >= 6) r.phu = 1; if (n >= 7) r.tho = 1; if (n >= 8) r.bao = 1; if (n >= 9) r.cup = 1; if (n >= 10) r.qua = 1; if (n >= 11) { r.trang = 1; r.soi--; } if (n >= 12) r.than = 1; const u = Object.values(r).reduce((a, b) => a + b, 0); if (n > u) r.dan = n - u; sendSetup(r); };
+$('#autoBtn').onclick = () => sendSetup(null, null, true);   // the server picks the suggested line-up and follows the head count again
 $('#infoAll').onclick = () => { if (infoOpen.size >= S.playable.length) infoOpen.clear(); else S.playable.forEach(id => infoOpen.add(id)); renderLobby(); };
 $('#comp').onclick = e => { const inf = e.target.closest('[data-info]'); if (inf) { const id = inf.dataset.info; infoOpen.has(id) ? infoOpen.delete(id) : infoOpen.add(id); return renderLobby(); } const b = e.target.closest('[data-r]'); if (!b || b.disabled) return; const r = {...S.setup.roles}; r[b.dataset.r] = Math.max(0, (r[b.dataset.r] || 0) + +b.dataset.d); if (!r[b.dataset.r]) delete r[b.dataset.r]; $('#lobbyErr').textContent = ''; sendSetup(r); };
 $('#timers').onchange = () => sendSetup();
